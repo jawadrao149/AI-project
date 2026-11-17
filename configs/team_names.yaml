@@ -1,0 +1,50 @@
+# Mapping of raw team names from football-data.co.uk to canonical team names.
+# Every raw team name appearing in raw CSVs must map to a canonical name.
+
+Arsenal: Arsenal
+Aston Villa: Aston Villa
+Birmingham: Birmingham
+Blackburn: Blackburn
+Blackpool: Blackpool
+Bolton: Bolton
+Bournemouth: Bournemouth
+Bradford: Bradford
+Brentford: Brentford
+Brighton: Brighton
+Burnley: Burnley
+Cardiff: Cardiff
+Charlton: Charlton
+Chelsea: Chelsea
+Coventry: Coventry
+Crystal Palace: Crystal Palace
+Derby: Derby
+Everton: Everton
+Fulham: Fulham
+Huddersfield: Huddersfield
+Hull: Hull
+Ipswich: Ipswich
+Leeds: Leeds
+Leicester: Leicester
+Liverpool: Liverpool
+Luton: Luton
+Man City: Man City
+Man United: Man United
+Middlesbrough: Middlesbrough
+Newcastle: Newcastle
+Norwich: Norwich
+"Nott'm Forest": Nottingham Forest
+Nottingham Forest: Nottingham Forest
+Portsmouth: Portsmouth
+QPR: QPR
+Reading: Reading
+Sheffield United: Sheffield United
+Southampton: Southampton
+Stoke: Stoke
+Sunderland: Sunderland
+Swansea: Swansea
+Tottenham: Tottenham
+Watford: Watford
+West Brom: West Brom
+West Ham: West Ham
+Wigan: Wigan
+Wolves: Wolves
