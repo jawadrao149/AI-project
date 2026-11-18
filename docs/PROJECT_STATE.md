@@ -174,9 +174,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 ---
 
 ## Open questions
-- Confirm the data start year (2000/01) with the team.
-- Meaning and role of "JEV" (unknown).
-- Final combiner: soft voting or learned meta-model (the ladder tests both).
+- Decisions closed: (1) data starts at 2000/01, confirmed by the team; (2) the combiner is a ladder of simple average, weighted vote and stacking, all reported; (3) JEV is not part of the project, because its meaning is unknown, and confidence is measured by base-model disagreement plus entropy.
 
 ## Known pitfalls
 - 2020/21 (no crowds) and 2019/20 (COVID interruption) are drift stress seasons.
