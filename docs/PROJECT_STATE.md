@@ -126,6 +126,39 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - `build_features(matches_df: pd.DataFrame) -> pd.DataFrame`: Build the full feature matrix for matches_df using only strictly earlier matches ($Date < D$) and discarding pre-gap history after >200-day breaks.
   - `save_features(features_df: pd.DataFrame, output_path: str | Path = "data/processed/features.parquet", config_path: str | Path = "configs/feature_columns.yaml") -> None`: Save the features DataFrame to Parquet and dump the column list to YAML.
 - **`src/features/generate_report.py`**: Script to generate `reports/feature_report.md` computing feature statistics, missingness, reset distributions, and correlation audits.
+- **`src/evaluation/__init__.py`**: Evaluation package marker exporting project metrics, baselines, benchmarks, and walk-forward tools.
+- **`src/evaluation/metrics.py`**: Probabilistic outcome metrics suite with per-match and aggregate options.
+  - `log_loss(P, y, eps=1e-15, per_match=False)`: Multi-class logarithmic loss.
+  - `brier_score(P, y, per_match=False)`: Multi-class Brier score $\sum_k (p_k - o_k)^2$.
+  - `ranked_probability_score(P, y, per_match=False)`: Three-outcome Ranked Probability Score (RPS) with natural ordering H, D, A.
+  - `accuracy(P, y)`: Classification accuracy of $\operatorname{argmax}(P) == y$.
+  - `macro_f1(P, y)`: Macro-averaged F1 score across classes H, D, A, returning 0.0 for never-predicted classes.
+  - `evaluate_predictions(P, y)`: Convenience dictionary evaluator computing all five core metrics.
+  - `validate_predictions_and_labels(P, y)`: Input array and probability validation (shape $(n, 3)$, probabilities in $[0, 1]$, rows sum to 1 within $10^{-6}$, no NaN).
+- **`src/evaluation/benchmarks.py`**: Bookmaker odds implied probability extractor and margin overround auditing.
+  - `compute_implied_probabilities(odds_arr)`: Derives proportionally normalised probabilities $q_i = (1 / o_i) / \sum_j (1 / o_j)$ and overround $\sum_j (1 / o_j)$. Fails loudly on non-positive, NaN, or anomalous odds.
+  - `get_bookmaker_benchmark(bookmaker, seasons, df)`: Extracts validated predictions table for `Bet365`, `Pinnacle`, or `Betbrain_Avg`.
+  - `load_benchmark_data(odds_path, core_path)`: Joins core fixture metadata with bookmaker odds on `match_id`.
+  - `compute_overround_report(df, seasons)`: Summarises mean, min, and max overrounds per season across bookmakers.
+- **`src/evaluation/baselines.py`**: Naive and historical reference baseline predictors.
+  - `predict_uniform(matches_df)`: Produces $(1/3, 1/3, 1/3)$ predictions.
+  - `predict_always_home(matches_df)`: Produces deliberate miscalibrated anchor $(0.98, 0.01, 0.01)$.
+  - `predict_expanding_class_frequency(target_matches_df, history_matches_df)`: Computes empirical class frequencies strictly from historical fixtures prior to the first kickoff date of each target season.
+- **`src/evaluation/walkforward.py`**: Walk-forward temporal validation harness and statistical testing.
+  - `train_indices(df, target_season, window_seasons=None)`: Extracts training indices from earlier seasons with strict pre-kickoff date assertion ($Date < \min(Date_{\text{target}})$).
+  - `validate_predictions(predictions_df, matches_core=None)`: Validates table structure (`[season, match_id, model, kernel, pH, pD, pA]`), simplex constraints, known `match_id`s, absence of duplicates, and complete season coverage.
+  - `score(predictions, labels=None, seasons=None, per_season=False)`: Scores predictions across models/kernels with split guard enforcement (`assert_selection_allowed`).
+  - `paired_bootstrap_ci(loss_a, loss_b, n_boot=2000, seed=None)`: Computes paired difference mean with a 95% match-level bootstrap interval using canonical config seed.
+  - `load_seed(seed_path="configs/seed.yaml")`: Helper loading the canonical project random seed.
+- **`src/evaluation/generate_report.py`**: Script generating `reports/baseline_report.md` across development seasons.
+
+---
+
+### Reports (`reports/`)
+
+- **`reports/schema.md`**: Master catalog and taxonomy of all 195 dataset columns and 183 bookmaker odds lines.
+- **`reports/feature_report.md`**: Complete feature engineering audit, missingness tables, reset distributions, and correlation with goal difference.
+- **`reports/baseline_report.md`**: Baseline and bookmaker benchmark evaluation report across the 1,900 development fixtures (2013/14–2017/18), including pooled metrics, per-season tables, bookmaker overrounds, and paired bootstrap significance tests.
 
 ---
 
@@ -170,3 +203,18 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
     6. Hull and Crystal Palace 2013/14 verification: verified both returning clubs have NaN rolling form features in their first 2013/14 matches.
   - Generated `reports/feature_report.md` detailing feature definitions, hiatus resets by season, missingness across all 26 seasons, sample vectors for 2013/14 kickoff matches, and predictive correlation analysis showing `diff_roll_pts_10` correlates with match goal difference ($+0.3528$ overall, positive in all 26 seasons).
   - Surprises & Findings: Discovered 49 instances of clubs returning after >200-day hiatuses across 23 seasons (maximum hiatus: Ipswich Town at 8,134 days / 22 years); verified 7,106 team-matches operate with active post-gap history rather than ancient stale records.
+- Phase 3 (Evaluation Harness, Metrics, Benchmarks, & Baselines):
+  - Built pure, zero-external-dependency metrics suite in `src/evaluation/metrics.py`: `log_loss`, `brier_score`, `ranked_probability_score` (RPS, primary metric), `accuracy`, and `macro_f1`. Added validation preventing invalid shapes, probabilities outside $[0, 1]$, non-simplex rows, and NaNs.
+  - Added unit test suite in `tests/test_metrics.py` (5 tests) verifying metrics against analytical hand-computed benchmarks (uniform predictions: $\ln 3 \approx 1.0986$, Brier $2/3$, RPS $5/18$ for H/A and $1/9$ for D; perfect predictions: 0 loss, 1.0 accuracy; strictly proper RPS vs Brier ordering test; input validation errors).
+  - Built bookmaker odds benchmark infrastructure in `src/evaluation/benchmarks.py`: proportionally normalized implied probabilities ($q_i = \frac{1/o_i}{\sum 1/o_j}$) with overround auditing for Bet365, Pinnacle, and Betbrain Average, failing loudly on missing, zero, or negative odds.
+  - Built reference baselines in `src/evaluation/baselines.py`: `uniform` ($1/3, 1/3, 1/3$), `always_home` ($0.98, 0.01, 0.01$), and strictly pre-season leak-free `expanding_class_frequency`.
+  - Built walk-forward evaluation tools in `src/evaluation/walkforward.py`: `train_indices` with strict anti-leakage kickoff date assertion, `validate_predictions` table checker (`[season, match_id, model, kernel, pH, pD, pA]`), `score` with split guard enforcement (`assert_selection_allowed` preventing accidental final test scoring), and `paired_bootstrap_ci` (2,000 resamples using seed 42 from `configs/seed.yaml`).
+  - Added walk-forward test suite in `tests/test_evaluation.py` (5 tests) verifying temporal cutoff assertions, validator rejection, final test protection, bootstrap confidence interval exactness on identical losses, and 100% complete dev season coverage across all 6 methods.
+  - Generated `reports/baseline_report.md` evaluating all 6 methods on the exact same 1,900 development matches (`2013/14` to `2017/18`).
+  - Empirical Findings:
+    - Best naive baseline: Expanding Class Frequency (RPS 0.2296, Log Loss 1.0647, Brier 0.6432, Acc 45.68%).
+    - Bookmaker performance: Bet365 achieved RPS 0.1931 (Acc 55.47%); Pinnacle achieved RPS 0.1929 (Acc 55.32%); Betbrain Average achieved RPS 0.1931 (Acc 55.53%).
+    - Statistical significance: Bet365 significantly outperforms Expanding Class Frequency by $+0.0364$ RPS ($95\%$ bootstrap CI $[+0.0297, +0.0432]$, $p < 0.001$).
+    - Retail vs Sharp: Pinnacle's $+0.00021$ RPS nominal edge over Bet365 is not statistically significant ($95\%$ bootstrap CI $[-0.00005, +0.00048]$ spans 0), despite Pinnacle having lower average margins ($1.0203$ vs $1.0286$).
+    - Model Target: Machine learning models must beat RPS 0.2296 to show predictive skill; competitive target is RPS $0.1950 - 0.2050$.
+  - Test suite expanded from 22 to 32 tests (10 new tests), all passing in 14.1s.
