@@ -73,18 +73,18 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - **Column Count:** 184 columns (`match_id` + 183 odds columns across 18 families).
   - **Column List:** `match_id`, plus all 183 odds features listed in `reports/schema.md`.
 
-- **`data/processed/features.parquet`**: Master engineered pre-match feature matrix.
-  - **Purpose:** Pre-kickoff features strictly computed with $Date < D$ (temporal anti-leakage guarantee) for all 9,880 matches.
+- **`data/processed/features.parquet`**: Master engineered pre-match feature matrix with stale history reset handling.
+  - **Purpose:** Pre-kickoff features strictly computed with $Date < D$ (temporal anti-leakage guarantee) for all 9,880 matches, discarding pre-gap history after >200-day hiatuses.
   - **Row Count:** 9,880 rows.
-  - **Column Count:** 103 columns (6 metadata/label columns + 97 pre-match features).
+  - **Column Count:** 106 columns (6 metadata/label columns + 100 pre-match features).
   - **Metadata/Label Schema:** `match_id` (string), `season` (string), `Date` (datetime64[us]), `HomeTeam` (string), `AwayTeam` (string), `FTR` (string).
-  - **Feature Schema (97 features, float64):**
-    - Rolling 5 (all venues, 21 cols): `home_roll_{metric}_5`, `away_roll_{metric}_5`, `diff_roll_{metric}_5` for `pts`, `gf`, `ga`, `shots`, `shots_against`, `sot`, `sot_against`.
-    - Rolling 10 (all venues, 21 cols): `home_roll_{metric}_10`, `away_roll_{metric}_10`, `diff_roll_{metric}_10` for the same 7 metrics.
-    - Venue Rolling 5 (21 cols): `home_venue_roll_{metric}_5` (home venue for home team), `away_venue_roll_{metric}_5` (away venue for away team), `diff_venue_roll_{metric}_5` for the same 7 metrics.
-    - Exponentially Weighted Form (18 cols): `home_ewm_{metric}_{5|10}`, `away_ewm_{metric}_{5|10}`, `diff_ewm_{metric}_{5|10}` for `pts`, `gf`, `ga` with half-lives of 5 and 10 matches.
+  - **Feature Schema (100 features, float64):**
+    - Rolling 5 (all venues, 21 cols): `home_roll_{metric}_5`, `away_roll_{metric}_5`, `diff_roll_{metric}_5` for `pts`, `gf`, `ga`, `shots`, `shots_against`, `sot`, `sot_against` (post-gap only).
+    - Rolling 10 (all venues, 21 cols): `home_roll_{metric}_10`, `away_roll_{metric}_10`, `diff_roll_{metric}_10` for the same 7 metrics (post-gap only).
+    - Venue Rolling 5 (21 cols): `home_venue_roll_{metric}_5` (home venue for home team), `away_venue_roll_{metric}_5` (away venue for away team), `diff_venue_roll_{metric}_5` for the same 7 metrics (post-gap only).
+    - Exponentially Weighted Form (18 cols): `home_ewm_{metric}_{5|10}`, `away_ewm_{metric}_{5|10}`, `diff_ewm_{metric}_{5|10}` for `pts`, `gf`, `ga` with half-lives of 5 and 10 matches (post-gap only).
     - Rest Schedule (6 cols): `home_rest_days`, `away_rest_days`, `diff_rest_days` (capped at 14 days); `home_rest_days_gt_14`, `away_rest_days_gt_14`, `diff_rest_days_gt_14` (flags for gap > 14 days).
-    - Cold-Start Counter (3 cols): `home_n_prior_matches`, `away_n_prior_matches`, `diff_n_prior_matches`.
+    - Cold-Start & Reset Counters (6 cols): `home_n_prior_matches`, `away_n_prior_matches`, `diff_n_prior_matches` (cumulative prior dataset matches), `home_matches_since_reset`, `away_matches_since_reset`, `diff_matches_since_reset` (matches played strictly after last >200-day hiatus).
     - Promoted Indicator (3 cols): `home_is_promoted`, `away_is_promoted`, `diff_is_promoted` (1.0 if team was absent in prior dataset season, 0.0 if present, NaN in 2000/01).
     - Matchweek Progression (4 cols): `home_matchweek`, `away_matchweek`, `diff_matchweek`, `matchweek`.
     *(See `configs/feature_columns.yaml` for complete ordered column catalog).*
@@ -120,12 +120,12 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - **`src/data/generate_schema_report.py`**: Schema report generation utility.
   - `get_family(col)`: Classifies any odds column into its corresponding bookmaker family using prefix rules.
 - **`src/features/__init__.py`**: Feature engineering package marker.
-- **`src/features/build.py`**: Leak-free pre-match feature engineering pipeline.
-  - `get_feature_column_names() -> list[str]`: Return the ordered list of all 97 engineered feature column names (excluding metadata/label).
-  - `compute_match_features(match_row: pd.Series | dict[str, Any], prior_matches: pd.DataFrame, known_seasons: Sequence[str] | None = None) -> dict[str, Any]`: Compute features for a single match given a DataFrame of prior matches with strict temporal cutoff ($Date < D$).
-  - `build_features(matches_df: pd.DataFrame) -> pd.DataFrame`: Build the full feature matrix for matches_df using only strictly earlier matches ($Date < D$) for each fixture.
+- **`src/features/build.py`**: Leak-free pre-match feature engineering pipeline with hiatus reset handling.
+  - `get_feature_column_names() -> list[str]`: Return the ordered list of all 100 engineered feature column names (excluding metadata/label).
+  - `compute_match_features(match_row: pd.Series | dict[str, Any], prior_matches: pd.DataFrame, known_seasons: Sequence[str] | None = None) -> dict[str, Any]`: Compute features for a single match given a DataFrame of prior matches with strict temporal cutoff ($Date < D$) and 200-day gap history reset.
+  - `build_features(matches_df: pd.DataFrame) -> pd.DataFrame`: Build the full feature matrix for matches_df using only strictly earlier matches ($Date < D$) and discarding pre-gap history after >200-day breaks.
   - `save_features(features_df: pd.DataFrame, output_path: str | Path = "data/processed/features.parquet", config_path: str | Path = "configs/feature_columns.yaml") -> None`: Save the features DataFrame to Parquet and dump the column list to YAML.
-- **`src/features/generate_report.py`**: Script to generate `reports/feature_report.md` computing feature statistics, missingness, and correlation audits.
+- **`src/features/generate_report.py`**: Script to generate `reports/feature_report.md` computing feature statistics, missingness, reset distributions, and correlation audits.
 
 ---
 
@@ -134,7 +134,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - **`configs/team_names.yaml`**: Canonical club name normalization registry.
   - **Purpose:** Maps each raw string variant across all 26 raw CSVs to its single canonical club identifier (46 canonical clubs). Prevents entity fragmentation and ensures 1-to-1 consistency.
 - **`configs/feature_columns.yaml`**: Master registry of engineered feature columns.
-  - **Purpose:** Explicit schema documentation defining all 97 feature names and their exact sequence.
+  - **Purpose:** Explicit schema documentation defining all 100 feature names and their exact sequence.
 - **`configs/seed.yaml`**: Global random seed configuration.
   - **Purpose:** Stores the canonical project random seed (`seed: 42`) satisfying AGENTS.md rule that all randomness derives from configs.
 
@@ -150,6 +150,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - Promoted teams have no recent history (cold start).
 - Draw is the hardest class; macro-F1 will be low for it.
 - Odds columns are 183 of 195 columns, so there is a leakage risk if they are not separated.
+- Stale multi-year history: teams returning to the EPL after relegation (e.g. Leeds, Ipswich, Hull, Crystal Palace) have stale multi-year gaps; rolling and EWM form must discard pre-gap data.
 
 ## Phase log
 - Phase 1: Ingestion and validation, 8/8 tests pass.
@@ -158,11 +159,14 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - Phase 2 (Feature Engineering & Leakage Verification):
   - Partitioned `data/interim/matches.parquet` into `data/interim/matches_core.parquet` (12 columns: 6 fixture + scores + shots) and `data/interim/odds.parquet` (184 columns: `match_id` + 183 odds lines), ensuring bookmaker odds are quarantined from feature generation.
   - Built leak-free pre-kickoff feature pipeline in `src/features/build.py` enforcing strict pre-match temporal availability ($Date < D$) without relying on row ordering.
-  - Engineered 97 features saved to `data/processed/features.parquet` (9,880 rows × 103 columns: 6 metadata/labels + 97 features), with full schema recorded in `configs/feature_columns.yaml`.
-  - Added comprehensive leakage test suite in `tests/test_leakage.py` (4 tests, expanding test suite from 16 to 20 tests, all passing):
+  - Stale History Reset Rule (200-day gap): Discards historical matches prior to any >200-day hiatus for all form calculations (rolling, venue rolling, and EWM), keeping `n_prior_matches` cumulative and introducing `matches_since_reset` (home, away, diff).
+  - Engineered 100 features saved to `data/processed/features.parquet` (9,880 rows × 106 columns: 6 metadata/labels + 100 features), with full schema recorded in `configs/feature_columns.yaml`.
+  - Added comprehensive leakage and reset test suite in `tests/test_leakage.py` (6 tests, expanding test suite from 16 to 22 tests, all passing):
     1. Truncation invariance: verified on 554 fixtures (opening matchweek of all 26 seasons + 300 seeded random fixtures) that recomputing features using only rows with $Date < D$ exactly matches stored values ($tol = 10^{-7}$).
     2. Perturbation invariance: randomly modified goals, result, and shots of 50 seeded matches and all subsequent fixtures; verified pre-match feature vectors remain strictly unchanged.
     3. Column whitelist: verified 0 post-kickoff (`FT*`, `HS`, etc.) or odds columns leak into features, and columns exactly match config.
     4. Dataset integrity: verified 0 duplicate `match_id`s and 1:1 row count alignment with `matches_core.parquet`.
-  - Generated `reports/feature_report.md` detailing feature definitions, missingness across all 26 seasons, sample vectors for 2013/14 kickoff matches, and predictive correlation analysis showing `diff_roll_pts_10` correlates with match goal difference ($+0.3528$ overall, positive in all 26 seasons).
-  - Surprises: Discovered 2,230 of 9,880 matches exhibit differing matchweek numbers between home and away clubs due to historical fixture postponements and games in hand; verified Cardiff City in 2013/14 exhibits a complete cold start (0 prior EPL matches in dataset) causing expected NaNs, while returning clubs smoothly retain form across season boundaries.
+    5. Hiatus reset verification: verified that for all 49 matches where a team returns after >200 days, `matches_since_reset = 0` and all rolling form features are NaN.
+    6. Hull and Crystal Palace 2013/14 verification: verified both returning clubs have NaN rolling form features in their first 2013/14 matches.
+  - Generated `reports/feature_report.md` detailing feature definitions, hiatus resets by season, missingness across all 26 seasons, sample vectors for 2013/14 kickoff matches, and predictive correlation analysis showing `diff_roll_pts_10` correlates with match goal difference ($+0.3528$ overall, positive in all 26 seasons).
+  - Surprises & Findings: Discovered 49 instances of clubs returning after >200-day hiatuses across 23 seasons (maximum hiatus: Ipswich Town at 8,134 days / 22 years); verified 7,106 team-matches operate with active post-gap history rather than ancient stale records.

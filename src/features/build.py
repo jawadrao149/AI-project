@@ -6,6 +6,8 @@ Strict temporal safety rules:
 - Never uses row order.
 - Never uses current match information (shots, goals, result).
 - Leaves NaN where history is insufficient (no imputation here; imputation fitted on train only).
+- Stale history reset: if a team's previous match was > 200 days before the current match,
+  all form features (rolling, EWM, venue-restricted) discard pre-gap matches and use only post-gap matches.
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ EWM_METRICS: list[str] = [
 def get_feature_column_names() -> list[str]:
     """
     Return the ordered list of all engineered feature column names (excluding metadata/label).
-    Total: 97 features.
+    Total: 100 features.
     """
     cols: list[str] = []
 
@@ -64,8 +66,9 @@ def get_feature_column_names() -> list[str]:
     cols.extend(["home_rest_days", "away_rest_days", "diff_rest_days"])
     cols.extend(["home_rest_days_gt_14", "away_rest_days_gt_14", "diff_rest_days_gt_14"])
 
-    # 6. n_prior_matches
+    # 6. Cold-start counters: n_prior_matches and matches_since_reset
     cols.extend(["home_n_prior_matches", "away_n_prior_matches", "diff_n_prior_matches"])
+    cols.extend(["home_matches_since_reset", "away_matches_since_reset", "diff_matches_since_reset"])
 
     # 7. is_promoted
     cols.extend(["home_is_promoted", "away_is_promoted", "diff_is_promoted"])
@@ -151,6 +154,8 @@ def compute_match_features(
     """
     Compute features for a single match given a DataFrame of prior matches.
     Strictly filters prior matches to Date < match_row['Date'].
+    Enforces the 200-day reset rule: if previous match was >200 days ago,
+    discards pre-gap matches for form features.
     """
     m_date = pd.to_datetime(match_row["Date"])
     m_season = str(match_row["season"])
@@ -200,15 +205,32 @@ def compute_match_features(
         seasons = team_seasons.get(team, [])
         n_prior = len(dates)
 
-        # rest days
+        # rest days and reset tracking
         if n_prior == 0:
             rest_days = np.nan
             rest_gt_14 = np.nan
+            matches_since_reset = 0.0
+            active_start = 0
+            reset_date = m_date
         else:
             prev_d = dates[-1]
             gap = (m_date - prev_d).days
             rest_days = min(float(gap), 14.0)
             rest_gt_14 = 1.0 if gap > 14 else 0.0
+
+            if gap > 200:
+                # Discard all pre-gap history
+                active_start = n_prior
+                matches_since_reset = 0.0
+                reset_date = m_date
+            else:
+                active_start = 0
+                for i in range(n_prior - 1, 0, -1):
+                    if (dates[i] - dates[i - 1]).days > 200:
+                        active_start = i
+                        break
+                matches_since_reset = float(n_prior - active_start)
+                reset_date = dates[active_start]
 
         # is_promoted
         if prev_season_teams is None:
@@ -219,33 +241,43 @@ def compute_match_features(
         # matchweek
         mw = float(sum(1 for s in seasons if s == m_season) + 1)
 
-        # rolling 5 & 10
-        roll_5 = np.mean(arr[-5:], axis=0) if n_prior >= 5 else np.full(7, np.nan)
-        roll_10 = np.mean(arr[-10:], axis=0) if n_prior >= 10 else np.full(7, np.nan)
+        # Active array for form features
+        active_arr = arr[active_start:n_prior]
+        n_active = len(active_arr)
 
-        # venue rolling 5
-        v_dates = team_venue_dates.get(team, {}).get(venue, [])
-        v_arr = team_venue_arrays.get(team, {}).get(venue, np.empty((0, 7), dtype=np.float64))
-        n_venue = len(v_dates)
-        venue_roll_5 = np.mean(v_arr[-5:], axis=0) if n_venue >= 5 else np.full(7, np.nan)
+        # rolling 5 & 10
+        roll_5 = np.mean(active_arr[-5:], axis=0) if n_active >= 5 else np.full(7, np.nan)
+        roll_10 = np.mean(active_arr[-10:], axis=0) if n_active >= 10 else np.full(7, np.nan)
+
+        # venue rolling 5 (restricted to post-gap matches)
+        if active_start == n_prior:
+            venue_roll_5 = np.full(7, np.nan)
+        else:
+            v_dates = team_venue_dates.get(team, {}).get(venue, [])
+            v_arr = team_venue_arrays.get(team, {}).get(venue, np.empty((0, 7), dtype=np.float64))
+            v_end = len(v_dates)
+            v_start = bisect.bisect_left(v_dates, reset_date)
+            active_v_arr = v_arr[v_start:v_end]
+            venue_roll_5 = np.mean(active_v_arr[-5:], axis=0) if len(active_v_arr) >= 5 else np.full(7, np.nan)
 
         # ewm
-        if n_prior >= 5:
-            lags = np.arange(n_prior - 1, -1, -1)
+        if n_active >= 5:
+            lags = np.arange(n_active - 1, -1, -1)
             w5 = 0.5 ** (lags / 5.0)
-            ewm_5 = np.sum(arr[:, :3] * w5[:, None], axis=0) / np.sum(w5)
+            ewm_5 = np.sum(active_arr[:, :3] * w5[:, None], axis=0) / np.sum(w5)
         else:
             ewm_5 = np.full(3, np.nan)
 
-        if n_prior >= 10:
-            lags = np.arange(n_prior - 1, -1, -1)
+        if n_active >= 10:
+            lags = np.arange(n_active - 1, -1, -1)
             w10 = 0.5 ** (lags / 10.0)
-            ewm_10 = np.sum(arr[:, :3] * w10[:, None], axis=0) / np.sum(w10)
+            ewm_10 = np.sum(active_arr[:, :3] * w10[:, None], axis=0) / np.sum(w10)
         else:
             ewm_10 = np.full(3, np.nan)
 
         return {
             "n_prior": float(n_prior),
+            "matches_since_reset": matches_since_reset,
             "rest_days": rest_days,
             "rest_gt_14": rest_gt_14,
             "is_promoted": is_prom,
@@ -274,10 +306,13 @@ def compute_match_features(
         "home_rest_days_gt_14": h["rest_gt_14"],
         "away_rest_days_gt_14": a["rest_gt_14"],
         "diff_rest_days_gt_14": h["rest_gt_14"] - a["rest_gt_14"],
-        # n_prior_matches
+        # n_prior_matches and matches_since_reset
         "home_n_prior_matches": h["n_prior"],
         "away_n_prior_matches": a["n_prior"],
         "diff_n_prior_matches": h["n_prior"] - a["n_prior"],
+        "home_matches_since_reset": h["matches_since_reset"],
+        "away_matches_since_reset": a["matches_since_reset"],
+        "diff_matches_since_reset": h["matches_since_reset"] - a["matches_since_reset"],
         # is_promoted
         "home_is_promoted": h["is_promoted"],
         "away_is_promoted": a["is_promoted"],
@@ -322,6 +357,7 @@ def build_features(matches_df: pd.DataFrame) -> pd.DataFrame:
     
     Hard rule: For every match on date D, computes features using ONLY matches
     with Date strictly earlier than D (never row order, never current match).
+    Enforces 200-day gap reset for all form metrics.
     """
     # Sort chronologically by Date, then match_id for stable ordering
     df_sorted = matches_df.sort_values(["Date", "match_id"]).reset_index(drop=True)
@@ -343,10 +379,6 @@ def build_features(matches_df: pd.DataFrame) -> pd.DataFrame:
         team_seasons,
     ) = _compute_team_history_arrays(df_sorted)
 
-    max_n = max([len(d) for d in team_dates.values()] or [1])
-    weights_5 = 0.5 ** (np.arange(max_n) / 5.0)
-    weights_10 = 0.5 ** (np.arange(max_n) / 10.0)
-
     rows: list[dict[str, Any]] = []
 
     for _, row in df_sorted.iterrows():
@@ -362,15 +394,31 @@ def build_features(matches_df: pd.DataFrame) -> pd.DataFrame:
             idx = bisect.bisect_left(dates, d)
             n_prior = idx
 
-            # rest days
+            # rest days and reset tracking
             if idx == 0:
                 rest_days = np.nan
                 rest_gt_14 = np.nan
+                matches_since_reset = 0.0
+                active_start = 0
+                reset_date = d
             else:
                 prev_d = dates[idx - 1]
                 gap = (d - prev_d).days
                 rest_days = min(float(gap), 14.0)
                 rest_gt_14 = 1.0 if gap > 14 else 0.0
+
+                if gap > 200:
+                    active_start = idx
+                    matches_since_reset = 0.0
+                    reset_date = d
+                else:
+                    active_start = 0
+                    for i in range(idx - 1, 0, -1):
+                        if (dates[i] - dates[i - 1]).days > 200:
+                            active_start = i
+                            break
+                    matches_since_reset = float(idx - active_start)
+                    reset_date = dates[active_start]
 
             # is_promoted
             s_idx = season_idx_map.get(s, 0)
@@ -384,32 +432,43 @@ def build_features(matches_df: pd.DataFrame) -> pd.DataFrame:
             seasons_list = team_seasons.get(team, [])
             mw = float(sum(1 for s_item in seasons_list[:idx] if s_item == s) + 1)
 
+            # active array for form features
+            arr = team_arrays.get(team, np.empty((0, 7), dtype=np.float64))
+            active_arr = arr[active_start:idx]
+            n_active = len(active_arr)
+
             # rolling 5 & 10
-            arr = team_arrays.get(team, np.empty((0, 7), dtype=np.float64))[:idx]
-            roll_5 = np.mean(arr[-5:], axis=0) if idx >= 5 else np.full(7, np.nan)
-            roll_10 = np.mean(arr[-10:], axis=0) if idx >= 10 else np.full(7, np.nan)
+            roll_5 = np.mean(active_arr[-5:], axis=0) if n_active >= 5 else np.full(7, np.nan)
+            roll_10 = np.mean(active_arr[-10:], axis=0) if n_active >= 10 else np.full(7, np.nan)
 
             # venue rolling 5
-            v_dates = team_venue_dates.get(team, {}).get(venue, [])
-            v_idx = bisect.bisect_left(v_dates, d)
-            v_arr = team_venue_arrays.get(team, {}).get(venue, np.empty((0, 7), dtype=np.float64))[:v_idx]
-            venue_roll_5 = np.mean(v_arr[-5:], axis=0) if v_idx >= 5 else np.full(7, np.nan)
+            if active_start == idx:
+                venue_roll_5 = np.full(7, np.nan)
+            else:
+                v_dates = team_venue_dates.get(team, {}).get(venue, [])
+                v_end = bisect.bisect_left(v_dates, d)
+                v_start = bisect.bisect_left(v_dates, reset_date)
+                active_v_arr = team_venue_arrays.get(team, {}).get(venue, np.empty((0, 7), dtype=np.float64))[v_start:v_end]
+                venue_roll_5 = np.mean(active_v_arr[-5:], axis=0) if len(active_v_arr) >= 5 else np.full(7, np.nan)
 
             # ewm
-            if idx >= 5:
-                w5 = weights_5[:idx][::-1]
-                ewm_5 = np.sum(arr[:, :3] * w5[:, None], axis=0) / np.sum(w5)
+            if n_active >= 5:
+                lags = np.arange(n_active - 1, -1, -1)
+                w5 = 0.5 ** (lags / 5.0)
+                ewm_5 = np.sum(active_arr[:, :3] * w5[:, None], axis=0) / np.sum(w5)
             else:
                 ewm_5 = np.full(3, np.nan)
 
-            if idx >= 10:
-                w10 = weights_10[:idx][::-1]
-                ewm_10 = np.sum(arr[:, :3] * w10[:, None], axis=0) / np.sum(w10)
+            if n_active >= 10:
+                lags = np.arange(n_active - 1, -1, -1)
+                w10 = 0.5 ** (lags / 10.0)
+                ewm_10 = np.sum(active_arr[:, :3] * w10[:, None], axis=0) / np.sum(w10)
             else:
                 ewm_10 = np.full(3, np.nan)
 
             return {
                 "n_prior": float(n_prior),
+                "matches_since_reset": matches_since_reset,
                 "rest_days": rest_days,
                 "rest_gt_14": rest_gt_14,
                 "is_promoted": is_prom,
@@ -438,10 +497,13 @@ def build_features(matches_df: pd.DataFrame) -> pd.DataFrame:
             "home_rest_days_gt_14": h["rest_gt_14"],
             "away_rest_days_gt_14": a["rest_gt_14"],
             "diff_rest_days_gt_14": h["rest_gt_14"] - a["rest_gt_14"],
-            # n_prior_matches
+            # n_prior_matches and matches_since_reset
             "home_n_prior_matches": h["n_prior"],
             "away_n_prior_matches": a["n_prior"],
             "diff_n_prior_matches": h["n_prior"] - a["n_prior"],
+            "home_matches_since_reset": h["matches_since_reset"],
+            "away_matches_since_reset": a["matches_since_reset"],
+            "diff_matches_since_reset": h["matches_since_reset"] - a["matches_since_reset"],
             # is_promoted
             "home_is_promoted": h["is_promoted"],
             "away_is_promoted": a["is_promoted"],

@@ -6,6 +6,9 @@ Verifies:
 2. Perturbation invariance: perturbing outcomes/shots on and after match day does not affect pre-match features.
 3. Column whitelist: no post-kickoff or odds columns appear as features, and columns match config.
 4. Dataset integrity: no duplicate match_ids and 1:1 row alignment with matches_core.
+5. Hiatus reset (200-day rule): for every match where a team's previous match was >200 days earlier,
+   that team's rolling features are NaN.
+6. Hull and Crystal Palace 2013/14 cold-start: verifies rolling features are NaN in their opening 2013/14 fixtures.
 """
 from pathlib import Path
 import numpy as np
@@ -207,3 +210,94 @@ def test_perturbation_invariance(
                 f"Perturbation changed feature value on match {m_id}, feature '{col}': "
                 f"new={val_new}, stored={val_sto}"
             )
+
+
+def test_post_gap_reset_rolling_nans(matches_core: pd.DataFrame, features_df: pd.DataFrame):
+    """
+    Test: For every match where a team's previous match is more than 200 days earlier,
+    assert that team's matches_since_reset is 0 and its rolling form features are NaN.
+    """
+    sorted_core = matches_core.sort_values(["Date", "match_id"]).reset_index(drop=True)
+    stored_by_id = features_df.set_index("match_id")
+
+    team_dates: dict[str, list[pd.Timestamp]] = {}
+    for _, row in sorted_core.iterrows():
+        d = row["Date"]
+        for t in [row["HomeTeam"], row["AwayTeam"]]:
+            if t not in team_dates:
+                team_dates[t] = []
+            team_dates[t].append(d)
+
+    rolling_metrics = ["pts", "gf", "ga", "shots", "shots_against", "sot", "sot_against"]
+    tested_count = 0
+
+    for _, row in sorted_core.iterrows():
+        m_id = row["match_id"]
+        d = row["Date"]
+        ht = row["HomeTeam"]
+        at = row["AwayTeam"]
+        feat_row = stored_by_id.loc[m_id]
+
+        # Check HomeTeam
+        h_dates = [x for x in team_dates[ht] if x < d]
+        if len(h_dates) > 0 and (d - h_dates[-1]).days > 200:
+            tested_count += 1
+            assert feat_row["home_matches_since_reset"] == 0.0, (
+                f"Expected 0.0 matches_since_reset for home team {ht} in match {m_id}"
+            )
+            for m in rolling_metrics:
+                assert pd.isna(feat_row[f"home_roll_{m}_5"]), (
+                    f"Expected NaN home_roll_{m}_5 for {ht} in match {m_id}"
+                )
+                assert pd.isna(feat_row[f"home_roll_{m}_10"]), (
+                    f"Expected NaN home_roll_{m}_10 for {ht} in match {m_id}"
+                )
+                assert pd.isna(feat_row[f"home_venue_roll_{m}_5"]), (
+                    f"Expected NaN home_venue_roll_{m}_5 for {ht} in match {m_id}"
+                )
+
+        # Check AwayTeam
+        a_dates = [x for x in team_dates[at] if x < d]
+        if len(a_dates) > 0 and (d - a_dates[-1]).days > 200:
+            tested_count += 1
+            assert feat_row["away_matches_since_reset"] == 0.0, (
+                f"Expected 0.0 matches_since_reset for away team {at} in match {m_id}"
+            )
+            for m in rolling_metrics:
+                assert pd.isna(feat_row[f"away_roll_{m}_5"]), (
+                    f"Expected NaN away_roll_{m}_5 for {at} in match {m_id}"
+                )
+                assert pd.isna(feat_row[f"away_roll_{m}_10"]), (
+                    f"Expected NaN away_roll_{m}_10 for {at} in match {m_id}"
+                )
+                assert pd.isna(feat_row[f"away_venue_roll_{m}_5"]), (
+                    f"Expected NaN away_venue_roll_{m}_5 for {at} in match {m_id}"
+                )
+
+    assert tested_count == 49, f"Expected exactly 49 post-gap team matches, found {tested_count}"
+
+
+def test_hull_and_crystal_palace_2013_nan_rolling(features_df: pd.DataFrame):
+    """
+    Test: Assert Hull and Crystal Palace have NaN rolling features in their first 2013/14 matches.
+    """
+    m1314 = features_df[features_df["season"] == "2013/14"].sort_values(["Date", "match_id"])
+    rolling_metrics = ["pts", "gf", "ga", "shots", "shots_against", "sot", "sot_against"]
+
+    # Hull's first match of 2013/14: Chelsea vs Hull (2013-08-18)
+    hull_m1 = m1314[(m1314["HomeTeam"] == "Hull") | (m1314["AwayTeam"] == "Hull")].iloc[0]
+    assert hull_m1["AwayTeam"] == "Hull"
+    assert hull_m1["away_matches_since_reset"] == 0.0
+    for m in rolling_metrics:
+        assert pd.isna(hull_m1[f"away_roll_{m}_5"]), f"Expected NaN away_roll_{m}_5 for Hull in match {hull_m1['match_id']}"
+        assert pd.isna(hull_m1[f"away_roll_{m}_10"]), f"Expected NaN away_roll_{m}_10 for Hull in match {hull_m1['match_id']}"
+        assert pd.isna(hull_m1[f"away_venue_roll_{m}_5"]), f"Expected NaN away_venue_roll_{m}_5 for Hull in match {hull_m1['match_id']}"
+
+    # Crystal Palace's first match of 2013/14: Crystal Palace vs Tottenham (2013-08-18)
+    palace_m1 = m1314[(m1314["HomeTeam"] == "Crystal Palace") | (m1314["AwayTeam"] == "Crystal Palace")].iloc[0]
+    assert palace_m1["HomeTeam"] == "Crystal Palace"
+    assert palace_m1["home_matches_since_reset"] == 0.0
+    for m in rolling_metrics:
+        assert pd.isna(palace_m1[f"home_roll_{m}_5"]), f"Expected NaN home_roll_{m}_5 for Palace in match {palace_m1['match_id']}"
+        assert pd.isna(palace_m1[f"home_roll_{m}_10"]), f"Expected NaN home_roll_{m}_10 for Palace in match {palace_m1['match_id']}"
+        assert pd.isna(palace_m1[f"home_venue_roll_{m}_5"]), f"Expected NaN home_venue_roll_{m}_5 for Palace in match {palace_m1['match_id']}"

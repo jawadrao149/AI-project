@@ -1,4 +1,4 @@
-n_features: 97
+n_features: 100
 features:
 - home_roll_pts_5
 - away_roll_pts_5
@@ -90,6 +90,9 @@ features:
 - home_n_prior_matches
 - away_n_prior_matches
 - diff_n_prior_matches
+- home_matches_since_reset
+- away_matches_since_reset
+- diff_matches_since_reset
 - home_is_promoted
 - away_is_promoted
 - diff_is_promoted
