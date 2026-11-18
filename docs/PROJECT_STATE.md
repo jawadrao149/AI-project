@@ -89,6 +89,12 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
     - Matchweek Progression (4 cols): `home_matchweek`, `away_matchweek`, `diff_matchweek`, `matchweek`.
     *(See `configs/feature_columns.yaml` for complete ordered column catalog).*
 
+- **`data/predictions/dev_phase4a.parquet`**: Validated out-of-sample development predictions for Phase 4a statistical base models (`dixon_coles` and `elo` with `full_uniform` expanding window).
+  - **Purpose:** Stores probabilistic `[pH, pD, pA]` forecasts across `DEV_SEASONS` (`2013/14` to `2017/18`).
+  - **Row Count:** 3,800 rows (1,900 development matches × 2 models).
+  - **Column Count:** 7 columns.
+  - **Schema:** `season` (string), `match_id` (string), `model` (string), `kernel` (string), `pH` (float64), `pD` (float64), `pA` (float64).
+
 - **`data/raw/*.csv`**: 26 original, unedited season files downloaded from football-data.co.uk (`0001.csv` through `2526.csv`).
   - **Purpose:** Source match records for each season.
   - **Row Count:** 380 rows per file (9,880 rows total).
@@ -151,6 +157,19 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - `paired_bootstrap_ci(loss_a, loss_b, n_boot=2000, seed=None)`: Computes paired difference mean with a 95% match-level bootstrap interval using canonical config seed.
   - `load_seed(seed_path="configs/seed.yaml")`: Helper loading the canonical project random seed.
 - **`src/evaluation/generate_report.py`**: Script generating `reports/baseline_report.md` across development seasons.
+- **`src/models/__init__.py`**: Models package marker exporting `MatchModel`, `validate_predicted_probabilities`, `DixonColesModel`, `EloModel`, `load_elo_config`, and `tune_elo_hyperparameters`.
+- **`src/models/base.py`**: Base model interface and probability simplex validator.
+  - `validate_predicted_probabilities(probs, n_expected=None)`: Validates `(n, 3)` probability array, no NaN/Inf, values in `[0, 1]`, and rows summing to `1.0` within `1e-6`.
+  - `MatchModel`: Abstract base class defining `name: str`, `fit(train_matches, sample_weight=None) -> MatchModel`, and `predict_proba(matches) -> np.ndarray`.
+- **`src/models/dixon_coles.py`**: Vectorized Dixon-Coles (1997) bivariate Poisson goal model with analytic gradient and L2 regularization.
+  - `DixonColesModel(l2_penalty=0.1, max_goals=10, max_iter=500)`: Fits attack strengths (`mean(a) == 0`), defence strengths, home advantage $\gamma$, and low-score correlation $\rho$ by weighted maximum likelihood using `L-BFGS-B`. Uses the average attack and defence of the 3 lowest-points clubs from the last training season for unseen promoted teams.
+- **`src/models/elo.py`**: Sequential date-grouped Elo rating system with an ordered logit probability mapping.
+  - `load_elo_config(config_path="configs/models.yaml")`: Loads tuned Elo hyperparameters (`k_factor`, `home_advantage`, `season_regression`).
+  - `EloModel(k_factor=None, home_advantage=None, season_regression=None, initial_rating=1500.0, config_path="configs/models.yaml")`: Processes matches in chronological `Date` groups (predicting all matches on `Date` $D$ before updating ratings from any match on `Date` $D$), applies between-season regression toward the league mean, assigns unseen clubs the mean rating of the 3 lowest-rated clubs from the prior season, and maps pre-match rating differences $d$ via maximum-likelihood ordered logit ($\theta_1 < \theta_2$). Ignores `sample_weight`.
+  - `tune_elo_hyperparameters(matches_core, tune_seasons=("2008/09", ..., "2012/13"), k_grid=(10.0, 20.0, 30.0), home_adv_grid=(40.0, 70.0, 100.0), regression_grid=(0.0, 0.2, 0.4), config_path="configs/models.yaml")`: Performs expanding walk-forward hyperparameter tuning strictly on pre-development seasons (`2008/09` to `2012/13`), selecting by mean RPS and saving to `configs/models.yaml`.
+- **`src/experiments/__init__.py`**: Experiment runner package marker.
+- **`src/experiments/run_phase4a.py`**: Phase 4a walk-forward evaluation runner (`python -m src.experiments.run_phase4a`).
+  - `run_phase4a(core_path, predictions_path, report_path, models_config_path)`: Fits `DixonColesModel` and `EloModel` with `full_uniform` expanding window across `DEV_SEASONS`, validates and writes `data/predictions/dev_phase4a.parquet`, scores against baselines and bookmakers, and writes `reports/phase4a_report.md`.
 
 ---
 
@@ -159,6 +178,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - **`reports/schema.md`**: Master catalog and taxonomy of all 195 dataset columns and 183 bookmaker odds lines.
 - **`reports/feature_report.md`**: Complete feature engineering audit, missingness tables, reset distributions, and correlation with goal difference.
 - **`reports/baseline_report.md`**: Baseline and bookmaker benchmark evaluation report across the 1,900 development fixtures (2013/14–2017/18), including pooled metrics, per-season tables, bookmaker overrounds, and paired bootstrap significance tests.
+- **`reports/phase4a_report.md`**: Phase 4a development evaluation report comparing `DixonColesModel` and `EloModel` (`full_uniform`) against `expanding_class_frequency`, `Bet365`, and `Pinnacle` across `2013/14`–`2017/18` with paired bootstrap 95% CIs, seasonal parameters ($\gamma, \rho, \beta, \theta_1, \theta_2$), and fit times.
 
 ---
 
@@ -170,6 +190,8 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - **Purpose:** Explicit schema documentation defining all 100 feature names and their exact sequence.
 - **`configs/seed.yaml`**: Global random seed configuration.
   - **Purpose:** Stores the canonical project random seed (`seed: 42`) satisfying AGENTS.md rule that all randomness derives from configs.
+- **`configs/models.yaml`**: Model hyperparameters configuration.
+  - **Purpose:** Stores the pre-development tuned Elo hyperparameters (`k_factor: 10.0`, `home_advantage: 40.0`, `season_regression: 0.2`, tuned on `2008/09`–`2012/13` with mean RPS `0.194608`) and Dixon-Coles settings (`l2_penalty: 0.1`, `max_goals: 10`).
 
 ---
 
@@ -182,6 +204,9 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - Draw is the hardest class; macro-F1 will be low for it.
 - Odds columns are 183 of 195 columns, so there is a leakage risk if they are not separated.
 - Stale multi-year history: teams returning to the EPL after relegation (e.g. Leeds, Ipswich, Hull, Crystal Palace) have stale multi-year gaps; rolling and EWM form must discard pre-gap data.
+- At final evaluation, benchmarks with partial coverage (Pinnacle 2025/26 covers 210 of 380 matches) must be compared on the intersection of matches that every method covers.
+- Phase 4b machine-learning models must handle the NaN tails of promoted and returning clubs (including >200-day hiatus resets) with imputation fitted on the training window only, plus missingness indicators.
+- Known technical debt: `src/features/build.py` duplicates per-team feature computation logic between `compute_match_features` and `build_features` (guarded against drift by `test_truncation_invariance`, deferred from refactoring during Phase 4a).
 
 ## Phase log
 - Phase 1: Ingestion and validation, 8/8 tests pass.
@@ -212,7 +237,19 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - Empirical Findings:
     - Best naive baseline: Expanding Class Frequency (RPS 0.2296, Log Loss 1.0647, Brier 0.6432, Acc 45.68%).
     - Bookmaker performance: Bet365 achieved RPS 0.1931 (Acc 55.47%); Pinnacle achieved RPS 0.1929 (Acc 55.32%); Betbrain Average achieved RPS 0.1931 (Acc 55.53%).
-    - Statistical significance: Bet365 significantly outperforms Expanding Class Frequency by $+0.0364$ RPS ($95\%$ bootstrap CI $[+0.0297, +0.0432]$, $p < 0.001$).
-    - Retail vs Sharp: Pinnacle's $+0.00021$ RPS nominal edge over Bet365 is not statistically significant ($95\%$ bootstrap CI $[-0.00005, +0.00048]$ spans 0), despite Pinnacle having lower average margins ($1.0203$ vs $1.0286$).
-    - Model Target: Machine learning models must beat RPS 0.2296 to show predictive skill; competitive target is RPS $0.1950 - 0.2050$.
+    - Statistical significance: Bet365 outperforms Expanding Class Frequency by $+0.0364$ RPS (the $95\%$ bootstrap interval $[+0.0297, +0.0432]$ excludes zero).
+    - Retail vs Sharp: Pinnacle's $+0.00021$ RPS nominal edge over Bet365 is not statistically significant ($95\%$ bootstrap CI $[-0.00005, +0.00048]$ spans 0), despite Pinnacle having lower average margins ($1.0203$ vs $1.0282$).
+    - Reference: Models should improve upon Expanding Class Frequency (RPS 0.2296); bookmakers (RPS ~0.1930) serve as an external reference benchmark, not a limit.
   - Test suite expanded from 22 to 32 tests (10 new tests), all passing in 14.1s.
+- Phase 4a (Model Interface & Statistical Base Models: Dixon-Coles and Elo with Ordered Logit):
+  - Cleaned up unsupported target/ceiling/p-value claims in `src/evaluation/generate_report.py`, computed all report prose metrics dynamically from data, aligned `expanding_class_frequency` kernel metadata (`expanding`), and regenerated `reports/baseline_report.md`.
+  - Configured editable package installation in `pyproject.toml`, pinned `scipy==1.17.1` in `requirements.txt`, and installed the package so `python -m src.<module>` runs without `PYTHONPATH`.
+  - Built abstract model interface `MatchModel` and output validator `validate_predicted_probabilities` in `src/models/base.py`.
+  - Built vectorized `DixonColesModel` (`src/models/dixon_coles.py`) with exact analytic gradient, centered attack constraint ($\operatorname{mean}(a) = 0$), L2 regularization (`l2_penalty = 0.1`), 0–10 scoreline grid renormalization, and bottom-3 last-training-season points fallback for unseen promoted teams.
+  - Built `EloModel` (`src/models/elo.py`) processing matches in chronological `Date` groups (predicting all matches on `Date` $D$ before updating ratings from any match on `Date` $D$), with between-season regression toward the league mean, bottom-3 prior-season rating fallback for unseen clubs, and maximum-likelihood ordered-logit probability mapping ($\theta_1 < \theta_2$).
+  - Tuned Elo hyperparameters strictly on pre-development seasons (`2008/09` to `2012/13`) via walk-forward RPS grid search, selecting `k_factor = 10.0`, `home_advantage = 40.0`, `season_regression = 0.2` (pre-dev mean RPS `0.194608`), saved in `configs/models.yaml`.
+  - Added 5 statistical model tests in `tests/test_models_stat.py` (shape/simplex validation, 4,000-match 10-team Dixon-Coles parameter recovery with $>0.90$ attack/defence correlation, 3-season perturbation leakage tests including same-date and future-date Elo perturbation invariance, sample-weight equivalence and zeroed-season equivalence, and unseen team handling), expanding the test suite from 32 to 37 tests.
+  - Executed expanding walk-forward development evaluation (`full_uniform`, `2013/14`–`2017/18`, 1,900 matches) via `python -m src.experiments.run_phase4a`, writing validated predictions to `data/predictions/dev_phase4a.parquet` and full analysis to `reports/phase4a_report.md` (total runtime 1.78s; Dixon-Coles total fit time 0.28s, Elo total fit time 1.05s):
+    - **Elo + Ordered Logit (`full_uniform`)**: Pooled RPS **0.1980**, Log Loss **0.9733**, Brier **0.5771**, Accuracy **54.63%**, Macro-F1 **0.3997**. Beats `expanding_class_frequency` by $-0.03160$ RPS (95% CI $[-0.03772, -0.02516]$ excludes zero); trails Bet365 by $+0.00483$ RPS (95% CI $[+0.00256, +0.00706]$ excludes zero).
+    - **Dixon-Coles (`full_uniform`)**: Pooled RPS **0.2044**, Log Loss **0.9934**, Brier **0.5913**, Accuracy **52.47%**, Macro-F1 **0.3813** (fitted $\gamma \in [0.3023, 0.3136]$, $\rho \in [-0.0576, -0.0396]$). Beats `expanding_class_frequency` overall by $-0.02516$ RPS (95% CI $[-0.03109, -0.01929]$ excludes zero); trails Bet365 by $+0.01127$ RPS (95% CI $[+0.00781, +0.01470]$ excludes zero).
+    - **Plain anomaly note (`2015/16`)**: In `2015/16` (Leicester's title season), un-decayed `Dixon-Coles (full_uniform)` essentially tied `expanding_class_frequency` on RPS (`0.229075` vs `0.229084`, both `0.2291`) and had slightly worse Log Loss (`1.0953` vs `1.0900`), because weighting all matches back to `2000/01` equally with static in-season strengths penalized rapid team-strength shifts; Elo's in-season sequential updates achieved `0.2128` RPS in `2015/16`.

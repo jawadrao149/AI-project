@@ -88,7 +88,7 @@ Match-level bootstrap paired difference tests (2,000 resamples with project seed
 1. **Expanding Class Frequency minus Bet365 (Naive Baseline vs Market):**
    - Mean difference (RPS): **+0.03643**
    - 95% Bootstrap CI: **[+0.02971, +0.04323]**
-   - *Interpretation:* The 95% CI is strictly positive, confirming that Bet365 drastically outperforms the unconditional historical frequency baseline with overwhelming statistical significance ($p < 0.001$).
+   - *Interpretation:* The 95% interval excludes zero, confirming that Bet365 outperforms the unconditional historical frequency baseline on development matches.
 
 2. **Bet365 minus Pinnacle (Retail vs Sharp Market Maker):**
    - Mean difference (RPS): **+0.00021**
@@ -100,19 +100,18 @@ Match-level bootstrap paired difference tests (2,000 resamples with project seed
 ## 5. Commentary & Key Findings
 
 ### Which baseline is strongest?
-- **Expanding Class Frequency** is the strongest naive baseline (RPS 0.2296, Log Loss 1.0647, Brier 0.6432), decisively beating Uniform (RPS 0.2373, Log Loss 1.0986). It exploits the persistent home advantage (~46% H, 26% D, 28% A) available prior to each season.
+- **Expanding Class Frequency** is the strongest naive baseline (RPS 0.2296, Log Loss 1.0647, Brier 0.6432), decisively beating Uniform (RPS 0.2373, Log Loss 1.0986). It exploits the persistent home advantage (46.6% H, 25.8% D, 27.7% A) available prior to each season.
 - **Always Home** serves as a catastrophic anchor (RPS 0.4082, Log Loss 2.5106), demonstrating how severely overconfident miscalibration is penalized by strictly proper scoring rules.
 
 ### How large is the gap to bookmakers?
-- The gap between the best naive baseline (Expanding Frequency, RPS 0.2296) and the bookmaker consensus (Bet365, RPS 0.1931) is **+0.0365 RPS**.
-- In terms of Accuracy, naive baselines achieve 45.68% (predicting Home for all matches), while bookmakers achieve ~55.4% accuracy, representing an ~9.8 percentage point accuracy edge.
+- The gap between the best naive baseline (Expanding Frequency, RPS 0.2296) and the bookmaker benchmark (Bet365, RPS 0.1931) is **+0.0364 RPS**.
+- In terms of Accuracy, naive baselines achieve 45.68% (predicting Home for all matches), while Bet365 achieves 55.47% accuracy (Pinnacle 55.32%, Betbrain Average 55.53%), representing a +9.79 percentage point accuracy edge for Bet365.
 
 ### Does Pinnacle beat Bet365?
 - **Pinnacle** exhibits a marginally sharper RPS (0.1929 vs 0.1931) and slightly lower Log Loss (0.9570 vs 0.9578).
-- Pinnacle operates with significantly tighter theoretical margins (mean overround **1.0203**, ~2.0% juice) compared to Bet365 (**1.0286**, ~2.9% juice) and Betbrain Average (**1.0478**, ~4.8% juice).
+- Pinnacle operates with tighter theoretical margins (mean overround **1.0203**, 2.03% margin) compared to Bet365 (**1.0282**, 2.82% margin) and Betbrain Average (**1.0480**, 4.80% margin).
 - However, after proportional normalisation, the 95% paired bootstrap CI on RPS difference (Bet365 minus Pinnacle) is **[-0.00005, +0.00048]**. Because this interval contains zero, Pinnacle's lead is **not statistically significant** over the 1,900 development fixtures.
 
-### Target Benchmark for Competitive Machine Learning Models
-- **Lower Floor:** Must convincingly beat Expanding Class Frequency (RPS < 0.2296, Log Loss < 1.0647). Any model above this threshold has learned no meaningful match-specific signal.
-- **Competitive Target:** A well-calibrated machine learning ensemble (Dixon-Coles + LightGBM / Ordered Logit) should aim to achieve an **RPS between 0.1950 and 0.2050**.
-- **Ceiling (Market Efficiency):** Bookmakers (RPS ~0.1930) represent the near-efficient market frontier. Matching or approaching ~0.1930 without market odds as inputs would indicate state-of-the-art predictive performance.
+### Reference Comparison
+- **Unconditional Baseline:** Models should improve upon Expanding Class Frequency (RPS 0.2296, Log Loss 1.0647) to demonstrate learned match-specific signal.
+- **Bookmaker Benchmark:** Bookmakers (Bet365 RPS 0.1931, Pinnacle RPS 0.1929) serve as an external reference benchmark, not a limit.
