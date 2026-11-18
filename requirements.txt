@@ -5,3 +5,5 @@ requests>=2.31.0
 pytest>=7.4.0
 pyyaml>=6.0.0
 scipy==1.17.1
+scikit-learn==1.9.1
+lightgbm==4.7.0

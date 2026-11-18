@@ -90,6 +90,7 @@ class EloModel(MatchModel):
         home_advantage: float | None = None,
         season_regression: float | None = None,
         initial_rating: float = 1500.0,
+        freeze_in_season: bool = False,
         config_path: str | Path = MODELS_CONFIG_PATH,
     ) -> None:
         cfg = load_elo_config(config_path)
@@ -101,6 +102,9 @@ class EloModel(MatchModel):
             cfg["season_regression"] if season_regression is None else season_regression
         )
         self.initial_rating = float(initial_rating)
+        self.freeze_in_season = bool(freeze_in_season)
+        if self.freeze_in_season:
+            self.name = "elo_frozen"
 
         self.ratings_: dict[str, float] = {}
         self.last_season_: str | None = None
@@ -169,6 +173,7 @@ class EloModel(MatchModel):
         current_season_teams: set[str],
         fallback_rating: float,
         require_outcomes_on_last_date: bool = True,
+        update_ratings: bool = True,
     ) -> tuple[
         np.ndarray,
         dict[str, float],
@@ -235,6 +240,8 @@ class EloModel(MatchModel):
             diffs[orig_positions] = d_grp
 
             # Step 2: Update ratings using outcomes on this Date (if needed for subsequent dates)
+            if not update_ratings:
+                continue
             is_last_group = g_idx == (n_groups - 1)
             if is_last_group and not require_outcomes_on_last_date:
                 continue
@@ -391,6 +398,7 @@ class EloModel(MatchModel):
             current_season_teams=self.last_season_teams_,
             fallback_rating=self.fallback_rating_,
             require_outcomes_on_last_date=False,
+            update_ratings=not self.freeze_in_season,
         )
 
         # Ordered logit transformation:
@@ -411,9 +419,9 @@ class EloModel(MatchModel):
 def tune_elo_hyperparameters(
     matches_core: pd.DataFrame,
     tune_seasons: Sequence[str] = PRE_DEV_TUNE_SEASONS,
-    k_grid: Sequence[float] = (10.0, 20.0, 30.0),
-    home_adv_grid: Sequence[float] = (40.0, 70.0, 100.0),
-    regression_grid: Sequence[float] = (0.0, 0.2, 0.4),
+    k_grid: Sequence[float] = (4.0, 6.0, 8.0, 10.0, 14.0, 20.0),
+    home_adv_grid: Sequence[float] = (0.0, 20.0, 40.0, 60.0),
+    regression_grid: Sequence[float] = (0.1, 0.2, 0.3),
     config_path: str | Path = MODELS_CONFIG_PATH,
 ) -> dict[str, Any]:
     """

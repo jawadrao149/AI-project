@@ -95,6 +95,12 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - **Column Count:** 7 columns.
   - **Schema:** `season` (string), `match_id` (string), `model` (string), `kernel` (string), `pH` (float64), `pD` (float64), `pA` (float64).
 
+- **`data/predictions/dev_phase4b.parquet`**: Validated out-of-sample development predictions for Phase 4b runnable machine-learning base models (`logistic_regression` and `random_forest` with `full_uniform` expanding window).
+  - **Purpose:** Stores probabilistic `[pH, pD, pA]` forecasts across `DEV_SEASONS` (`2013/14` to `2017/18`).
+  - **Row Count:** 3,800 rows (1,900 development matches × 2 runnable ML models).
+  - **Column Count:** 7 columns.
+  - **Schema:** `season` (string), `match_id` (string), `model` (string), `kernel` (string), `pH` (float64), `pD` (float64), `pA` (float64).
+
 - **`data/raw/*.csv`**: 26 original, unedited season files downloaded from football-data.co.uk (`0001.csv` through `2526.csv`).
   - **Purpose:** Source match records for each season.
   - **Row Count:** 380 rows per file (9,880 rows total).
@@ -157,7 +163,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - `paired_bootstrap_ci(loss_a, loss_b, n_boot=2000, seed=None)`: Computes paired difference mean with a 95% match-level bootstrap interval using canonical config seed.
   - `load_seed(seed_path="configs/seed.yaml")`: Helper loading the canonical project random seed.
 - **`src/evaluation/generate_report.py`**: Script generating `reports/baseline_report.md` across development seasons.
-- **`src/models/__init__.py`**: Models package marker exporting `MatchModel`, `validate_predicted_probabilities`, `DixonColesModel`, `EloModel`, `load_elo_config`, and `tune_elo_hyperparameters`.
+- **`src/models/__init__.py`**: Models package marker exporting `MatchModel`, `validate_predicted_probabilities`, `DixonColesModel`, `EloModel`, `load_elo_config`, `tune_elo_hyperparameters`, `LogisticRegressionModel`, `load_logreg_config`, `tune_logreg_hyperparameters`, `RandomForestModel`, `load_rf_config`, `tune_rf_hyperparameters`, `LightGBMModel`, `LIGHTGBM_AVAILABLE`, `LIGHTGBM_IMPORT_ERROR`, `load_lgbm_config`, and `tune_lgbm_hyperparameters`.
 - **`src/models/base.py`**: Base model interface and probability simplex validator.
   - `validate_predicted_probabilities(probs, n_expected=None)`: Validates `(n, 3)` probability array, no NaN/Inf, values in `[0, 1]`, and rows summing to `1.0` within `1e-6`.
   - `MatchModel`: Abstract base class defining `name: str`, `fit(train_matches, sample_weight=None) -> MatchModel`, and `predict_proba(matches) -> np.ndarray`.
@@ -165,11 +171,37 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
   - `DixonColesModel(l2_penalty=0.1, max_goals=10, max_iter=500)`: Fits attack strengths (`mean(a) == 0`), defence strengths, home advantage $\gamma$, and low-score correlation $\rho$ by weighted maximum likelihood using `L-BFGS-B`. Uses the average attack and defence of the 3 lowest-points clubs from the last training season for unseen promoted teams.
 - **`src/models/elo.py`**: Sequential date-grouped Elo rating system with an ordered logit probability mapping.
   - `load_elo_config(config_path="configs/models.yaml")`: Loads tuned Elo hyperparameters (`k_factor`, `home_advantage`, `season_regression`).
-  - `EloModel(k_factor=None, home_advantage=None, season_regression=None, initial_rating=1500.0, config_path="configs/models.yaml")`: Processes matches in chronological `Date` groups (predicting all matches on `Date` $D$ before updating ratings from any match on `Date` $D$), applies between-season regression toward the league mean, assigns unseen clubs the mean rating of the 3 lowest-rated clubs from the prior season, and maps pre-match rating differences $d$ via maximum-likelihood ordered logit ($\theta_1 < \theta_2$). Ignores `sample_weight`.
-  - `tune_elo_hyperparameters(matches_core, tune_seasons=("2008/09", ..., "2012/13"), k_grid=(10.0, 20.0, 30.0), home_adv_grid=(40.0, 70.0, 100.0), regression_grid=(0.0, 0.2, 0.4), config_path="configs/models.yaml")`: Performs expanding walk-forward hyperparameter tuning strictly on pre-development seasons (`2008/09` to `2012/13`), selecting by mean RPS and saving to `configs/models.yaml`.
+  - `EloModel(k_factor=None, home_advantage=None, season_regression=None, initial_rating=1500.0, freeze_in_season=False, config_path="configs/models.yaml")`: Processes matches in chronological `Date` groups (predicting all matches on `Date` $D$ before updating ratings from any match on `Date` $D$, or keeping ratings frozen across the target season when `freeze_in_season=True`), applies between-season regression toward the league mean, assigns unseen clubs the mean rating of the 3 lowest-rated clubs from the prior season, and maps pre-match rating differences $d$ via maximum-likelihood ordered logit ($\theta_1 < \theta_2$). Ignores `sample_weight`.
+  - `tune_elo_hyperparameters(matches_core, tune_seasons=("2008/09", ..., "2012/13"), k_grid=(4.0, 6.0, 8.0, 10.0, 14.0, 20.0), home_adv_grid=(0.0, 20.0, 40.0, 60.0), regression_grid=(0.1, 0.2, 0.3), config_path="configs/models.yaml")`: Performs expanding walk-forward hyperparameter tuning strictly on pre-development seasons (`2008/09` to `2012/13`), selecting by mean RPS and saving to `configs/models.yaml`.
+- **`src/models/ml_utils.py`**: Shared feature-whitelist enforcement, explicit label encoding (`H -> 0, D -> 1, A -> 2`), zero-weight filtering, and NaN pattern indicator builders for ML models.
+  - `load_project_seed(seed_path="configs/seed.yaml")`: Loads canonical project random seed.
+  - `load_feature_whitelist(config_path="configs/feature_columns.yaml")`: Loads the 100 whitelisted feature names.
+  - `get_logreg_feature_columns(whitelist=None, config_path="configs/feature_columns.yaml")`: Returns the 32 `diff_*` columns (excluding `diff_matchweek`).
+  - `load_and_validate_features_table(features_path, config_path, features_df=None)`: Loads `data/processed/features.parquet` and asserts feature columns equal `configs/feature_columns.yaml`.
+  - `resolve_match_features(matches, selected_cols, features_table, whitelist)`: Joins on `match_id` without reading match outcome columns.
+  - `encode_labels(ftr_series)`: Maps `{'H': 0, 'D': 1, 'A': 2}`.
+  - `filter_positive_weights(train_matches, sample_weight)`: Drops rows with `sample_weight == 0` and normalizes all-ones weights.
+  - `get_nan_group_columns(feature_cols, group_name)`: Maps each of `('roll_5', 'roll_10', 'venue_roll_5', 'ewm_5', 'ewm_10')` to its member columns.
+  - `compute_nan_group_indicators(X_df, feature_cols)`: Computes the 5 binary missingness indicator flags.
+  - `map_classifier_probabilities(clf, X, single_class=None)`: Maps classifier output probabilities explicitly via `H -> 0, D -> 1, A -> 2` into `[pH, pD, pA]`.
+- **`src/models/logistic_regression.py`**: Multinomial L2-regularized Logistic Regression model.
+  - `load_logreg_config(config_path="configs/models.yaml")`: Loads tuned regularization parameter `C`.
+  - `LogisticRegressionModel(C=None, max_iter=1000, features_path=..., feature_config_path=..., models_config_path=..., seed_path=..., features_df=None)`: Fits training-only median imputation on the 32 `diff_*` features, appends the 5 NaN group indicators, fits training-only `StandardScaler`, and fits multinomial L2 `LogisticRegression`. Includes `get_top_standardized_coefficients(top_n=10)`.
+  - `tune_logreg_hyperparameters(matches_core, tune_seasons, c_grid=(0.003, 0.01, 0.03, 0.1, 0.3, 1.0), config_path="configs/models.yaml")`: Tunes `C` on pre-development seasons `2008/09`–`2012/13` by mean RPS.
+- **`src/models/random_forest.py`**: 500-tree Random Forest classifier on all 100 features plus 5 NaN pattern indicators.
+  - `load_rf_config(config_path="configs/models.yaml")`: Loads tuned `max_depth`, `min_samples_leaf`, and `max_features`.
+  - `RandomForestModel(n_estimators=500, max_depth=None, min_samples_leaf=None, max_features=None, n_jobs=-1, ...)`: Fits training-only median imputation on all 100 features, appends the 5 NaN group indicators, and fits `RandomForestClassifier` with seed 42.
+  - `tune_rf_hyperparameters(matches_core, tune_seasons, max_depth_grid=(4, 6, 8), min_samples_leaf_grid=(10, 20, 40), max_features_grid=("sqrt", 0.3), config_path="configs/models.yaml")`: Tunes Random Forest hyperparameters on `2008/09`–`2012/13` by mean RPS.
+- **`src/models/lightgbm_model.py`**: Multiclass LightGBM model with native NaN handling and last-training-season early stopping.
+  - `ensure_lightgbm_available()`: Raises `RuntimeError` with the exact dynamic linker `OSError` if `libomp.dylib` is missing on the host system.
+  - `load_lgbm_config(config_path="configs/models.yaml")`: Loads LightGBM hyperparameters.
+  - `LightGBMModel(num_leaves=None, min_data_in_leaf=None, feature_fraction=None, lambda_l2=None, learning_rate=0.03, bagging_fraction=0.8, bagging_freq=1, ...)`: Selects boosting rounds via early stopping on the last training season, then refits on all active training rows. Includes `get_top_gain_importances(top_n=15)`.
+  - `tune_lgbm_hyperparameters(matches_core, tune_seasons, num_leaves_grid=(4, 8, 16), min_data_in_leaf_grid=(20, 50, 100), feature_fraction_grid=(0.5, 0.8), lambda_l2_grid=(1.0, 10.0), config_path="configs/models.yaml")`: Walk-forward tuner on `2008/09`–`2012/13`.
 - **`src/experiments/__init__.py`**: Experiment runner package marker.
 - **`src/experiments/run_phase4a.py`**: Phase 4a walk-forward evaluation runner (`python -m src.experiments.run_phase4a`).
   - `run_phase4a(core_path, predictions_path, report_path, models_config_path)`: Fits `DixonColesModel` and `EloModel` with `full_uniform` expanding window across `DEV_SEASONS`, validates and writes `data/predictions/dev_phase4a.parquet`, scores against baselines and bookmakers, and writes `reports/phase4a_report.md`.
+- **`src/experiments/run_phase4b.py`**: Phase 4b walk-forward evaluation runner (`python -m src.experiments.run_phase4b`).
+  - `run_phase4b(core_path, phase4a_preds_path, phase4b_preds_path, report_path, models_config_path)`: Evaluates Phase 4b ML models, runs old-vs-retuned Elo and Frozen-Elo diagnostics, writes `data/predictions/dev_phase4b.parquet`, and generates `reports/phase4b_report.md`.
 
 ---
 
@@ -179,6 +211,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - **`reports/feature_report.md`**: Complete feature engineering audit, missingness tables, reset distributions, and correlation with goal difference.
 - **`reports/baseline_report.md`**: Baseline and bookmaker benchmark evaluation report across the 1,900 development fixtures (2013/14–2017/18), including pooled metrics, per-season tables, bookmaker overrounds, and paired bootstrap significance tests.
 - **`reports/phase4a_report.md`**: Phase 4a development evaluation report comparing `DixonColesModel` and `EloModel` (`full_uniform`) against `expanding_class_frequency`, `Bet365`, and `Pinnacle` across `2013/14`–`2017/18` with paired bootstrap 95% CIs, seasonal parameters ($\gamma, \rho, \beta, \theta_1, \theta_2$), and fit times.
+- **`reports/phase4b_report.md`**: Phase 4b development evaluation report comparing all base models, baselines, bookmaker benchmarks, old-vs-retuned Elo, and the Frozen-Elo diagnostic across `2013/14`–`2017/18`, plus paired bootstrap 95% CIs, top 10 standardized logistic regression coefficients, and the exact macOS `libomp.dylib` dynamic linker blocker for LightGBM.
 
 ---
 
@@ -191,7 +224,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - **`configs/seed.yaml`**: Global random seed configuration.
   - **Purpose:** Stores the canonical project random seed (`seed: 42`) satisfying AGENTS.md rule that all randomness derives from configs.
 - **`configs/models.yaml`**: Model hyperparameters configuration.
-  - **Purpose:** Stores the pre-development tuned Elo hyperparameters (`k_factor: 10.0`, `home_advantage: 40.0`, `season_regression: 0.2`, tuned on `2008/09`–`2012/13` with mean RPS `0.194608`) and Dixon-Coles settings (`l2_penalty: 0.1`, `max_goals: 10`).
+  - **Purpose:** Stores pre-development (`2008/09`–`2012/13`) tuned hyperparameters for `elo` (`k_factor: 10.0`, `home_advantage: 0.0`, `season_regression: 0.2`, pre-dev mean RPS `0.194559`), `dixon_coles` (`l2_penalty: 0.1`, `max_goals: 10`), `logistic_regression` (`C: 0.003`, pre-dev mean RPS `0.196978`), `random_forest` (`n_estimators: 500`, `max_depth: 8`, `min_samples_leaf: 40`, `max_features: sqrt`, pre-dev mean RPS `0.196247`), and records `lightgbm` status (`unavailable_missing_system_library` due to missing `/opt/homebrew/opt/libomp/lib/libomp.dylib`).
 
 ---
 
@@ -207,6 +240,7 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
 - At final evaluation, benchmarks with partial coverage (Pinnacle 2025/26 covers 210 of 380 matches) must be compared on the intersection of matches that every method covers.
 - Phase 4b machine-learning models must handle the NaN tails of promoted and returning clubs (including >200-day hiatus resets) with imputation fitted on the training window only, plus missingness indicators.
 - Known technical debt: `src/features/build.py` duplicates per-team feature computation logic between `compute_match_features` and `build_features` (guarded against drift by `test_truncation_invariance`, deferred from refactoring during Phase 4a).
+- Host environment OpenMP library: `lightgbm==4.7.0` requires macOS `/opt/homebrew/opt/libomp/lib/libomp.dylib` (`@rpath/libomp.dylib`), which is currently absent on the host machine; `src/models/lightgbm_model.py` detects and reports the exact `OSError` without modifying system packages.
 
 ## Phase log
 - Phase 1: Ingestion and validation, 8/8 tests pass.
@@ -253,3 +287,21 @@ Bet365 pre-match odds are the primary benchmark (complete for every test season)
     - **Elo + Ordered Logit (`full_uniform`)**: Pooled RPS **0.1980**, Log Loss **0.9733**, Brier **0.5771**, Accuracy **54.63%**, Macro-F1 **0.3997**. Beats `expanding_class_frequency` by $-0.03160$ RPS (95% CI $[-0.03772, -0.02516]$ excludes zero); trails Bet365 by $+0.00483$ RPS (95% CI $[+0.00256, +0.00706]$ excludes zero).
     - **Dixon-Coles (`full_uniform`)**: Pooled RPS **0.2044**, Log Loss **0.9934**, Brier **0.5913**, Accuracy **52.47%**, Macro-F1 **0.3813** (fitted $\gamma \in [0.3023, 0.3136]$, $\rho \in [-0.0576, -0.0396]$). Beats `expanding_class_frequency` overall by $-0.02516$ RPS (95% CI $[-0.03109, -0.01929]$ excludes zero); trails Bet365 by $+0.01127$ RPS (95% CI $[+0.00781, +0.01470]$ excludes zero).
     - **Plain anomaly note (`2015/16`)**: In `2015/16` (Leicester's title season), un-decayed `Dixon-Coles (full_uniform)` essentially tied `expanding_class_frequency` on RPS (`0.229075` vs `0.229084`, both `0.2291`) and had slightly worse Log Loss (`1.0953` vs `1.0900`), because weighting all matches back to `2000/01` equally with static in-season strengths penalized rapid team-strength shifts; Elo's in-season sequential updates achieved `0.2128` RPS in `2015/16`.
+- Phase 4b (Machine-Learning Base Models, Elo Re-Tuning, & Frozen-Elo Diagnostic):
+  - **Step 0 (Elo Re-Tuning & Frozen-Elo Diagnostic)**:
+    - Re-tuned `EloModel` on pre-development seasons (`2008/09` to `2012/13`) with wider grid `K in {4, 6, 8, 10, 14, 20}`, `home_advantage in {0, 20, 40, 60}`, `season_regression in {0.1, 0.2, 0.3}`. Selected `k_factor = 10.0` (interior), `season_regression = 0.2` (interior), and `home_advantage = 0.0` (at lower edge of `{0, 20, 40, 60}`), improving pre-dev mean RPS from `0.194608` to `0.194559`.
+    - Re-ran Phase 4a experiment (`python -m src.experiments.run_phase4a`): pooled development RPS for Elo was `0.197969` (`0.1980`) under the old grid and `0.197999` (`0.1980`, $\Delta = +0.000030$) under the re-tuned grid; Dixon-Coles was unchanged at `0.204407` (`0.2044`).
+    - Added Frozen-Elo diagnostic (`EloModel(freeze_in_season=True)`, ratings frozen at the start of each target season with no within-season updates): pooled dev RPS degraded from **0.1980** (normal Elo) to **0.2020** (Frozen-Elo; paired difference `+0.00401`, 95% bootstrap CI `[+0.00201, +0.00592]` excludes zero).
+  - **Steps 1–3 (ML Architecture, Models, & Pre-Dev Tuning)**:
+    - Pinned `scikit-learn==1.9.1` and `lightgbm==4.7.0` in `requirements.txt`.
+    - Built shared ML infrastructure in `src/models/ml_utils.py` enforcing feature whitelist equality against `configs/feature_columns.yaml` at load time, explicit label encoding (`H -> 0, D -> 1, A -> 2`), zero-weight row filtering, and 5 missingness indicator flags (`isna_roll_5`, `isna_roll_10`, `isna_venue_roll_5`, `isna_ewm_5`, `isna_ewm_10`).
+    - Built `LogisticRegressionModel` (`src/models/logistic_regression.py`) using the 32 `diff_*` columns (all `diff_*` except `diff_matchweek`) + 5 NaN group indicators, training-only median imputation, and training-only `StandardScaler`. Tuned `C in {0.003, 0.01, 0.03, 0.1, 0.3, 1.0}` on `2008/09`–`2012/13` in `1.33s`, selecting `C = 0.003` (at lower edge of grid, pre-dev mean RPS `0.196978`).
+    - Built `RandomForestModel` (`src/models/random_forest.py`, 500 trees, all 100 features + 5 NaN group indicators, training-only median imputation, seed 42). Tuned on `2008/09`–`2012/13` in `159.89s`, selecting `max_depth = 8` (at upper edge of `{4, 6, 8}`), `min_samples_leaf = 40` (at upper edge of `{10, 20, 40}`), `max_features = 'sqrt'` (first option of `['sqrt', 0.3]`, pre-dev mean RPS `0.196247`).
+    - Built `LightGBMModel` (`src/models/lightgbm_model.py`, all 100 features with native NaN handling and last-training-season early stopping). At import time on macOS arm64, `lightgbm` failed with `OSError: dlopen(.../lib_lightgbm.dylib, 0x0006): Library not loaded: @rpath/libomp.dylib ... Reason: tried: '/opt/homebrew/opt/libomp/lib/libomp.dylib' (no such file)`. Per instructions, no system packages were installed and the exact error was recorded in `configs/models.yaml` and `reports/phase4b_report.md`.
+  - **Step 4 (ML Model Tests)**:
+    - Added 6 tests in `tests/test_models_ml.py` (output shape/simplex, H/D/A class-order verification on both pure single-class and dominant multi-class datasets, outcome-shuffling invariance in `predict_proba`, training-only imputer/scaler invariance under target-season feature perturbation, sample-weight equivalence and zeroed-old-season equivalence, and feature whitelist enforcement), expanding the test suite from 37 to **43 tests** (all passing).
+  - **Step 5 (Development Run & Report)**:
+    - Executed `python -m src.experiments.run_phase4b`, writing validated predictions to `data/predictions/dev_phase4b.parquet` (`3,800` rows) and full report to `reports/phase4b_report.md` (runtime `15.56s`; 5-season fit times: Logistic Regression `0.299s`, Random Forest `9.382s`):
+      - **Logistic Regression (`full_uniform`)**: Pooled RPS **0.1984**, Log Loss **0.9764**, Brier **0.5784**, Accuracy **54.00%**, Macro-F1 **0.3954**. Paired bootstrap difference vs Elo: `+0.00035` RPS (95% CI `[-0.00207, +0.00294]`, includes zero); vs Bet365: `+0.00521` RPS (95% CI `[+0.00255, +0.00800]`, excludes zero). Top standardized coefficients: `diff_ewm_gf_10` (max $|\text{coef}| = 0.1188$), `diff_ewm_pts_10` (`0.0900`), `diff_ewm_ga_10` (`0.0760`).
+      - **Random Forest (`full_uniform`)**: Pooled RPS **0.1989**, Log Loss **0.9764**, Brier **0.5793**, Accuracy **54.16%**, Macro-F1 **0.3929**. Paired bootstrap difference vs Elo: `+0.00089` RPS (95% CI `[-0.00152, +0.00336]`, includes zero); vs Bet365: `+0.00575` RPS (95% CI `[+0.00319, +0.00832]`, excludes zero).
+      - **Sanity Bounds Check**: All evaluated models scored inside `[0.190, 0.2296]` RPS (`0.1980` to `0.2044`).
