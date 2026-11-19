@@ -1,0 +1,81 @@
+# Pre-registered calibration selection rule and confidence measure definitions for Phase 6b.
+# Committed prior to running any Phase 6b calibration or confidence experiments.
+
+rule_in_words: >-
+  The headline combiner from configs/chosen_combiner.yaml is simple_average.
+  The candidate post-hoc calibration method is temperature scaling, defined by
+  p'_c = p_c^(1/T) / sum_j p_j^(1/T) for class c in {H, D, A}, with temperature
+  T > 0 (optimised via log T) fitted by minimising mean log loss on the uncalibrated
+  headline ensemble predictions and outcomes of seasons strictly earlier than the
+  target season t (using data/predictions/ladder.parquet, which starts at 2010/11,
+  so the first usable calibrated target season is 2011/12). Calibration is adopted
+  for the headline combiner only if the paired match-level bootstrap 95% confidence
+  interval of (calibrated per-match log loss minus uncalibrated per-match log loss)
+  on the 1,900 development matches (2013/14 to 2017/18) lies entirely below zero
+  (ci_upper < 0.0). Otherwise, the headline combiner remains uncalibrated. Selection
+  uses development seasons (2013/14 to 2017/18) exclusively; FINAL_TEST_SEASONS
+  (2018/19 to 2025/26) are never used for selection.
+
+parameters:
+  chosen_combiner_source: configs/chosen_combiner.yaml
+  headline_combiner: simple_average
+  uncalibrated_kernel: simple_average
+  calibrated_kernel: simple_average_temp
+  ladder_predictions_source: data/predictions/ladder.parquet
+  first_ladder_season: "2010/11"
+  calibrated_target_seasons:
+    - "2011/12"
+    - "2012/13"
+    - "2013/14"
+    - "2014/15"
+    - "2015/16"
+    - "2016/17"
+    - "2017/18"
+  selection_seasons:
+    - "2013/14"
+    - "2014/15"
+    - "2015/16"
+    - "2016/17"
+    - "2017/18"
+  n_selection_matches: 1900
+  selection_metric: log_loss
+  bootstrap_resamples: 2000
+  confidence_level: 0.95
+  seed_config: configs/seed.yaml
+  adoption_condition: "ci_95_upper(calibrated_log_loss - uncalibrated_log_loss) < 0.0"
+  default_if_not_adopted: uncalibrated
+
+confidence_measures:
+  max_prob:
+    formula: "max_c p_c for c in {H, D, A}"
+    description: "Maximum predicted probability across the three outcomes [pH, pD, pA] of the final probability vector."
+    direction: "Higher max_prob indicates higher forecast confidence."
+  entropy:
+    formula: "-sum_{c in {H, D, A}} p_c * ln(p_c)"
+    description: "Shannon entropy (in nats, range [0, ln(3)]) of the final probability vector."
+    direction: "Higher entropy indicates greater outcome uncertainty (lower confidence)."
+  disagreement:
+    formula: "(1/5) * sum_{m=1}^{5} 0.5 * sum_{c in {H, D, A}} |p_{m,c} - p_bar_c|"
+    description: >-
+      For each match, the arithmetic mean across the five pre-registered base learners
+      of the total variation distance (0.5 times the L1 sum of absolute differences)
+      between learner m's probability vector p_m and the equal-weight ensemble
+      probability vector p_bar.
+    direction: "Higher disagreement indicates greater epistemic divergence among base learners."
+
+pre_registered_confidence_claims:
+  - id: claim_disagreement_rps
+    measure: disagreement
+    outcome: per_match_rps
+    expected_direction: positive
+    statement: "Higher base-learner disagreement is associated with larger per-match RPS (Spearman rho > 0, 95% bootstrap CI > 0)."
+  - id: claim_entropy_rps
+    measure: entropy
+    outcome: per_match_rps
+    expected_direction: positive
+    statement: "Higher forecast entropy is associated with larger per-match RPS (Spearman rho > 0, 95% bootstrap CI > 0)."
+  - id: claim_max_prob_accuracy
+    measure: max_prob
+    outcome: correct_prediction_indicator
+    expected_direction: positive
+    statement: "Higher max_prob is associated with higher prediction accuracy (Spearman rho > 0, 95% bootstrap CI > 0, and rising accuracy on top-k% coverage subsets)."
