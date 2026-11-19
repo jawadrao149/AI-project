@@ -1,10 +1,12 @@
 """
-Phase 4b development evaluation runner for machine-learning base models
-(Logistic Regression, Random Forest, and LightGBM if system libomp is available),
-plus the Elo re-tuning comparison and Frozen-Elo diagnostic.
+Phase 4b/4c development evaluation runner for all five base models:
+- Statistical base models: Dixon-Coles, Elo + Ordered Logit
+- Machine-learning base models: Multinomial Logistic Regression, Random Forest, LightGBM
+plus Elo re-tuning / Frozen-Elo diagnostics and the 5-model error-correlation, P(Home)
+disagreement, and equal-weight average diagnostic.
 
 Runs expanding walk-forward evaluation (`full_uniform`) across DEV_SEASONS (2013/14 to 2017/18),
-validates and writes predictions to data/predictions/dev_phase4b.parquet, and generates
+validates and writes ML predictions to data/predictions/dev_phase4b.parquet, and generates
 reports/phase4b_report.md with all numbers computed and interpolated dynamically.
 """
 from __future__ import annotations
@@ -19,14 +21,13 @@ import yaml
 from src.config.splits import DEV_SEASONS, assert_selection_allowed
 from src.evaluation.baselines import predict_expanding_class_frequency
 from src.evaluation.benchmarks import get_bookmaker_benchmark
-from src.evaluation.metrics import ranked_probability_score
+from src.evaluation.metrics import evaluate_predictions, ranked_probability_score
 from src.evaluation.walkforward import (
     paired_bootstrap_ci,
     score,
     train_indices,
     validate_predictions,
 )
-from src.models.dixon_coles import DixonColesModel
 from src.models.elo import EloModel
 from src.models.lightgbm_model import (
     LIGHTGBM_AVAILABLE,
@@ -52,16 +53,16 @@ def _describe_grid_edge(param_name: str, val: Any, grid: Sequence[Any]) -> str:
     """Detect whether a chosen hyperparameter lies at the boundary of its tuning grid."""
     if not grid:
         return f"`{param_name} = {val}`"
-    # Numeric grid check
+    if len(grid) == 1:
+        return f"`{param_name} = {val}` (fixed single-element grid `{list(grid)}`)"
     if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in grid):
         num_grid = sorted(float(x) for x in grid)
         fval = float(val)
-        if len(num_grid) > 1 and np.isclose(fval, num_grid[0]):
+        if np.isclose(fval, num_grid[0]):
             return f"`{param_name} = {val}` (**at lower edge** of grid `{list(grid)}`)"
-        if len(num_grid) > 1 and np.isclose(fval, num_grid[-1]):
+        if np.isclose(fval, num_grid[-1]):
             return f"`{param_name} = {val}` (**at upper edge** of grid `{list(grid)}`)"
         return f"`{param_name} = {val}` (interior of grid `{list(grid)}`)"
-    # Categorical / mixed grid (e.g. ['sqrt', 0.3])
     str_grid = [str(x) for x in grid]
     if len(str_grid) == 2:
         pos = "first option" if str(val) == str_grid[0] else "second option"
@@ -77,8 +78,13 @@ def run_phase4b(
     models_config_path: str | Path = MODELS_YAML,
 ) -> dict[str, Any]:
     """
-    Execute Phase 4b expanding walk-forward evaluation on development seasons (2013/14 to 2017/18).
+    Execute Phase 4b/4c expanding walk-forward evaluation on development seasons (2013/14 to 2017/18).
     """
+    if not LIGHTGBM_AVAILABLE:
+        raise RuntimeError(
+            f"LightGBM is required for full 5-model Phase 4b/4c evaluation: {LIGHTGBM_IMPORT_ERROR}"
+        )
+
     t0_total = time.perf_counter()
     assert_selection_allowed(DEV_SEASONS)
 
@@ -152,7 +158,7 @@ def run_phase4b(
         run_phase4a(core_path=core_path, predictions_path=p4a_path)
         phase4a_preds = pd.read_parquet(p4a_path)
 
-    # 3. Walk-forward evaluation of Phase 4b ML models across DEV_SEASONS
+    # 3. Walk-forward evaluation of all three Phase 4b ML models across DEV_SEASONS
     ml_pred_frames: list[pd.DataFrame] = []
     fit_times: list[dict[str, Any]] = []
     last_lr_model: LogisticRegressionModel | None = None
@@ -217,35 +223,34 @@ def run_phase4b(
             "pA": rf_probs[:, 2],
         }))
 
-        # c) LightGBM (if available on system)
-        if LIGHTGBM_AVAILABLE:
-            lgbm_model = LightGBMModel(models_config_path=models_config_path)
-            t0 = time.perf_counter()
-            lgbm_model.fit(train_df, sample_weight=None)
-            lgbm_sec = time.perf_counter() - t0
-            lgbm_probs = lgbm_model.predict_proba(test_df)
-            last_lgbm_model = lgbm_model
+        # c) LightGBM
+        lgbm_model = LightGBMModel(models_config_path=models_config_path)
+        t0 = time.perf_counter()
+        lgbm_model.fit(train_df, sample_weight=None)
+        lgbm_sec = time.perf_counter() - t0
+        lgbm_probs = lgbm_model.predict_proba(test_df)
+        last_lgbm_model = lgbm_model
 
-            print(
-                f"  [{s}] LightGBM fit in           {lgbm_sec:.4f}s "
-                f"(n_train={len(train_df)}, rounds={lgbm_model.best_n_estimators_})"
-            )
-            fit_times.append({
-                "season": s,
-                "model": "lightgbm",
-                "n_train": len(train_df),
-                "fit_seconds": lgbm_sec,
-                "best_n_estimators": lgbm_model.best_n_estimators_,
-            })
-            ml_pred_frames.append(pd.DataFrame({
-                "season": test_df["season"].to_numpy(),
-                "match_id": test_df["match_id"].to_numpy(),
-                "model": "lightgbm",
-                "kernel": "full_uniform",
-                "pH": lgbm_probs[:, 0],
-                "pD": lgbm_probs[:, 1],
-                "pA": lgbm_probs[:, 2],
-            }))
+        print(
+            f"  [{s}] LightGBM fit in           {lgbm_sec:.4f}s "
+            f"(n_train={len(train_df)}, rounds={lgbm_model.best_n_estimators_})"
+        )
+        fit_times.append({
+            "season": s,
+            "model": "lightgbm",
+            "n_train": len(train_df),
+            "fit_seconds": lgbm_sec,
+            "best_n_estimators": lgbm_model.best_n_estimators_,
+        })
+        ml_pred_frames.append(pd.DataFrame({
+            "season": test_df["season"].to_numpy(),
+            "match_id": test_df["match_id"].to_numpy(),
+            "model": "lightgbm",
+            "kernel": "full_uniform",
+            "pH": lgbm_probs[:, 0],
+            "pD": lgbm_probs[:, 1],
+            "pA": lgbm_probs[:, 2],
+        }))
 
     ml_preds = pd.concat(ml_pred_frames, ignore_index=True)
     validate_predictions(ml_preds, matches_core=matches_core)
@@ -254,7 +259,7 @@ def run_phase4b(
     out_p4b.parent.mkdir(parents=True, exist_ok=True)
     ml_preds.to_parquet(out_p4b, index=False)
 
-    # 4. Score all models, baselines, and bookmakers on identical 1,900 development matches
+    # 4. Score all 5 base models, baselines, and bookmakers on identical 1,900 development matches
     p_expanding = predict_expanding_class_frequency(dev_matches, history_matches_df=matches_core)
     p_b365 = get_bookmaker_benchmark("Bet365", seasons=DEV_SEASONS)[
         ["season", "match_id", "model", "kernel", "pH", "pD", "pA"]
@@ -270,11 +275,7 @@ def run_phase4b(
     validate_predictions(combined_preds, matches_core=matches_core)
 
     diag_preds = pd.concat(
-        [
-            phase4a_preds,
-            old_elo_preds,
-            frozen_elo_preds,
-        ],
+        [phase4a_preds, old_elo_preds, frozen_elo_preds],
         ignore_index=True,
     )
     diag_pooled = score(diag_preds, labels=dev_matches, seasons=DEV_SEASONS, per_season=False).set_index("model")
@@ -285,14 +286,11 @@ def run_phase4b(
         ("elo", "full_uniform", "Elo + Ordered Logit (full_uniform)"),
         ("logistic_regression", "full_uniform", "Logistic Regression (full_uniform)"),
         ("random_forest", "full_uniform", "Random Forest (full_uniform)"),
-    ]
-    if LIGHTGBM_AVAILABLE:
-        method_order.append(("lightgbm", "full_uniform", "LightGBM (full_uniform)"))
-    method_order.extend([
+        ("lightgbm", "full_uniform", "LightGBM (full_uniform)"),
         ("expanding_class_frequency", "expanding", "Expanding Class Frequency"),
         ("bet365", "market", "Bet365 (implied)"),
         ("pinnacle", "market", "Pinnacle (implied)"),
-    ])
+    ]
 
     name_map = {(m, k): label for m, k, label in method_order}
     order_map = {(m, k): i for i, (m, k, _) in enumerate(method_order)}
@@ -307,53 +305,107 @@ def run_phase4b(
     season_df["sort_key"] = [order_map[(r["model"], r["kernel"])] for _, r in season_df.iterrows()]
     season_df = season_df.sort_values(["season", "sort_key"]).drop(columns=["sort_key"]).reset_index(drop=True)
 
-    # 5. Paired bootstrap 95% confidence intervals on RPS
+    # 5. Extract aligned per-match probabilities and RPS vectors for all 5 models & benchmarks
     y_dev = dev_matches["FTR"].to_numpy()
+    base_model_keys = [
+        "dixon_coles",
+        "elo",
+        "logistic_regression",
+        "random_forest",
+        "lightgbm",
+    ]
+    base_model_labels = {
+        "dixon_coles": "Dixon-Coles",
+        "elo": "Elo",
+        "logistic_regression": "Logistic Regression",
+        "random_forest": "Random Forest",
+        "lightgbm": "LightGBM",
+    }
 
-    def get_rps_vec(model_name: str, source_df: pd.DataFrame = combined_preds) -> np.ndarray:
+    def get_aligned_probs(model_name: str, source_df: pd.DataFrame = combined_preds) -> np.ndarray:
         sub = source_df[source_df["model"] == model_name]
         m = dev_matches[["match_id"]].merge(sub, on="match_id")
-        return ranked_probability_score(m[["pH", "pD", "pA"]].to_numpy(), y_dev, per_match=True)
+        return m[["pH", "pD", "pA"]].to_numpy(dtype=np.float64)
 
-    rps_elo = get_rps_vec("elo")
-    rps_b365 = get_rps_vec("bet365")
-    rps_lr = get_rps_vec("logistic_regression")
-    rps_rf = get_rps_vec("random_forest")
-    rps_frozen_elo = get_rps_vec("elo_frozen", diag_preds)
+    probs_by_model: dict[str, np.ndarray] = {
+        m: get_aligned_probs(m) for m in base_model_keys + ["bet365", "pinnacle", "expanding_class_frequency"]
+    }
+    rps_by_model: dict[str, np.ndarray] = {
+        m: ranked_probability_score(probs_by_model[m], y_dev, per_match=True)
+        for m in probs_by_model
+    }
+    rps_frozen_elo = ranked_probability_score(
+        get_aligned_probs("elo_frozen", diag_preds), y_dev, per_match=True
+    )
 
+    # Paired bootstrap 95% intervals requested in Step 3:
+    # - each ML model minus Elo
+    # - each ML model minus Dixon-Coles
+    # - each ML model minus Bet365
+    # - LightGBM minus logistic regression
     bootstrap_rows: list[tuple[str, tuple[float, float, float]]] = [
-        ("Logistic Regression minus Elo", paired_bootstrap_ci(rps_lr, rps_elo)),
-        ("Random Forest minus Elo", paired_bootstrap_ci(rps_rf, rps_elo)),
+        ("Logistic Regression minus Elo", paired_bootstrap_ci(rps_by_model["logistic_regression"], rps_by_model["elo"])),
+        ("Random Forest minus Elo", paired_bootstrap_ci(rps_by_model["random_forest"], rps_by_model["elo"])),
+        ("LightGBM minus Elo", paired_bootstrap_ci(rps_by_model["lightgbm"], rps_by_model["elo"])),
+        ("Logistic Regression minus Dixon-Coles", paired_bootstrap_ci(rps_by_model["logistic_regression"], rps_by_model["dixon_coles"])),
+        ("Random Forest minus Dixon-Coles", paired_bootstrap_ci(rps_by_model["random_forest"], rps_by_model["dixon_coles"])),
+        ("LightGBM minus Dixon-Coles", paired_bootstrap_ci(rps_by_model["lightgbm"], rps_by_model["dixon_coles"])),
+        ("Logistic Regression minus Bet365", paired_bootstrap_ci(rps_by_model["logistic_regression"], rps_by_model["bet365"])),
+        ("Random Forest minus Bet365", paired_bootstrap_ci(rps_by_model["random_forest"], rps_by_model["bet365"])),
+        ("LightGBM minus Bet365", paired_bootstrap_ci(rps_by_model["lightgbm"], rps_by_model["bet365"])),
+        ("LightGBM minus Logistic Regression", paired_bootstrap_ci(rps_by_model["lightgbm"], rps_by_model["logistic_regression"])),
     ]
-    if LIGHTGBM_AVAILABLE:
-        rps_lgbm = get_rps_vec("lightgbm")
-        bootstrap_rows.append(("LightGBM minus Elo", paired_bootstrap_ci(rps_lgbm, rps_elo)))
 
-    bootstrap_rows.extend([
-        ("Logistic Regression minus Bet365", paired_bootstrap_ci(rps_lr, rps_b365)),
-        ("Random Forest minus Bet365", paired_bootstrap_ci(rps_rf, rps_b365)),
-    ])
-    if LIGHTGBM_AVAILABLE:
-        bootstrap_rows.append(("LightGBM minus Bet365", paired_bootstrap_ci(rps_lgbm, rps_b365)))
-        bootstrap_rows.append(
-            ("LightGBM minus Logistic Regression", paired_bootstrap_ci(rps_lgbm, rps_lr))
-        )
+    ci_frozen_vs_normal_elo = paired_bootstrap_ci(rps_frozen_elo, rps_by_model["elo"])
 
-    ci_frozen_vs_normal_elo = paired_bootstrap_ci(rps_frozen_elo, rps_elo)
+    # 6. Five-Model Cross-Model Diagnostics (Not Part of Any Combiner Ladder)
+    # (a) Pairwise Pearson correlation matrix of per-match RPS of the 5 models
+    rps_df_5 = pd.DataFrame({m: rps_by_model[m] for m in base_model_keys})
+    rps_corr_matrix = rps_df_5.corr(method="pearson")
 
-    assert last_lr_model is not None
+    # (b) Mean absolute difference in P(Home) between each pair of the 5 models
+    pH_mad_matrix = pd.DataFrame(
+        index=base_model_keys,
+        columns=base_model_keys,
+        dtype=np.float64,
+    )
+    for m1 in base_model_keys:
+        for m2 in base_model_keys:
+            pH_mad_matrix.loc[m1, m2] = float(
+                np.mean(np.abs(probs_by_model[m1][:, 0] - probs_by_model[m2][:, 0]))
+            )
+
+    # (c) Plain equal-weight average of the 5 models' probabilities (Diagnostic, no tuned weights)
+    equal_avg_probs = np.mean([probs_by_model[m] for m in base_model_keys], axis=0)
+    equal_avg_metrics = evaluate_predictions(equal_avg_probs, y_dev)
+    rps_equal_avg = ranked_probability_score(equal_avg_probs, y_dev, per_match=True)
+
+    # Best single model by pooled dev RPS among the 5 base models
+    by_model = pooled_df.set_index("model")
+    best_single_key = min(base_model_keys, key=lambda m: float(by_model.loc[m]["rps"]))
+    best_single_label = base_model_labels[best_single_key]
+    best_single_rps_val = float(by_model.loc[best_single_key]["rps"])
+    ci_eq_avg_vs_best = paired_bootstrap_ci(rps_equal_avg, rps_by_model[best_single_key])
+
+    assert last_lr_model is not None and last_lgbm_model is not None
     top_lr_coefs = last_lr_model.get_top_standardized_coefficients(top_n=10)
+    top_lgbm_gain = last_lgbm_model.get_top_gain_importances(top_n=15)
 
     total_runtime = time.perf_counter() - t0_total
-    print(f"\nTotal Phase 4b runtime: {total_runtime:.2f}s")
+    print(f"\nTotal Phase 4b/4c runtime: {total_runtime:.2f}s")
     print(pooled_df[["Method", "n_matches", "log_loss", "brier", "rps", "accuracy", "macro_f1"]])
+    print(
+        f"Diagnostic Equal-Weight 5-Model Average RPS: {equal_avg_metrics['rps']:.4f} "
+        f"(vs best single model {best_single_label} {best_single_rps_val:.4f}: "
+        f"diff={ci_eq_avg_vs_best[0]:+.5f} [{ci_eq_avg_vs_best[1]:+.5f}, {ci_eq_avg_vs_best[2]:+.5f}])"
+    )
 
-    # 6. Build reports/phase4b_report.md with 100% dynamically computed values
-    by_model = pooled_df.set_index("model")
+    # 7. Write reports/phase4b_report.md (100% dynamically interpolated numbers)
     m_dc = by_model.loc["dixon_coles"]
     m_elo = by_model.loc["elo"]
     m_lr = by_model.loc["logistic_regression"]
     m_rf = by_model.loc["random_forest"]
+    m_lgb = by_model.loc["lightgbm"]
     m_exp = by_model.loc["expanding_class_frequency"]
     m_b365 = by_model.loc["bet365"]
     m_pin = by_model.loc["pinnacle"]
@@ -363,13 +415,14 @@ def run_phase4b(
 
     lr_cfg = models_cfg["logistic_regression"]
     rf_cfg = models_cfg["random_forest"]
-    lgbm_cfg = models_cfg.get("lightgbm", {})
+    lgbm_cfg = models_cfg["lightgbm"]
 
     total_lr_fit = sum(r["fit_seconds"] for r in fit_times if r["model"] == "logistic_regression")
     total_rf_fit = sum(r["fit_seconds"] for r in fit_times if r["model"] == "random_forest")
+    total_lgbm_fit = sum(r["fit_seconds"] for r in fit_times if r["model"] == "lightgbm")
 
     lines: list[str] = []
-    lines.append("# Phase 4b Evaluation Report: Machine-Learning Base Models & Elo Diagnostics")
+    lines.append("# Phase 4b Evaluation Report: Machine-Learning Base Models & Diagnostics")
     lines.append("")
     lines.append("## Executive Summary")
     lines.append(
@@ -382,26 +435,19 @@ def run_phase4b(
     )
     lines.append(
         f"- **Predictions Artifact:** Validated and saved to `data/predictions/dev_phase4b.parquet` "
-        f"({len(ml_preds)} rows across {ml_preds['model'].nunique()} runnable ML models × {n_dev} matches)."
+        f"({len(ml_preds)} rows across {ml_preds['model'].nunique()} ML models × {n_dev} matches; "
+        f"statistical model predictions reside in `data/predictions/dev_phase4a.parquet`)."
     )
-    if not LIGHTGBM_AVAILABLE:
-        lines.append(
-            f"- **LightGBM System Library Blocker:** `lightgbm==4.7.0` is pinned in `requirements.txt` "
-            f"and implemented in `src/models/lightgbm_model.py`, but could not be imported at runtime "
-            f"because the macOS OpenMP dynamic library (`libomp.dylib`) is absent on the host system. "
-            f"Per project instructions, no system packages were installed and the LightGBM execution "
-            f"step was halted with the exact linker error recorded in Section 4.4."
-        )
     lines.append(
         f"- **Total Runtime:** **{total_runtime:.2f}s** "
-        f"(Logistic Regression 5-season fit time: **{total_lr_fit:.3f}s**; "
-        f"Random Forest 5-season fit time: **{total_rf_fit:.3f}s**)."
+        f"(5-season fit times: Logistic Regression **{total_lr_fit:.3f}s**, "
+        f"Random Forest **{total_rf_fit:.3f}s**, LightGBM **{total_lgbm_fit:.3f}s**)."
     )
     lines.append("")
     lines.append("---")
     lines.append("")
     lines.append("## 1. Pooled Development Set Performance (2013/14 – 2017/18)")
-    lines.append(f"Evaluated on the identical {n_dev} development matches:")
+    lines.append(f"Evaluated on the identical {n_dev} development matches across all five base models, baseline, and bookmaker benchmarks:")
     lines.append("")
     lines.append("| Method | Kernel | Matches | Log Loss | Brier Score | RPS (Primary) | Accuracy | Macro-F1 |")
     lines.append("|---|---|---|---|---|---|---|---|")
@@ -410,44 +456,25 @@ def run_phase4b(
             f"| **{r['Method']}** | `{r['kernel']}` | {r['n_matches']} | {r['log_loss']:.4f} | "
             f"{r['brier']:.4f} | **{r['rps']:.4f}** | {r['accuracy']*100:.2f}% | {r['macro_f1']:.4f} |"
         )
-    if not LIGHTGBM_AVAILABLE:
-        lines.append(
-            "| **LightGBM (full_uniform)** | `full_uniform` | — | — | — | **Blocked (`libomp.dylib` missing)** | — | — |"
-        )
     lines.append("")
     lines.append("---")
     lines.append("")
     lines.append("## 2. Per-Season RPS Breakdown")
     lines.append("")
     piv_rps = season_df.pivot(index="season", columns="model", values="rps")
-    if LIGHTGBM_AVAILABLE:
+    lines.append(
+        "| Season | Dixon-Coles | Elo | Logistic Regression | Random Forest | LightGBM | "
+        "Expanding Class Freq | Bet365 | Pinnacle |"
+    )
+    lines.append("|---|---|---|---|---|---|---|---|---|")
+    for s in DEV_SEASONS:
+        r_s = piv_rps.loc[s]
         lines.append(
-            "| Season | Dixon-Coles | Elo | Logistic Regression | Random Forest | LightGBM | "
-            "Expanding Class Freq | Bet365 | Pinnacle |"
+            f"| {s} | {r_s['dixon_coles']:.4f} | {r_s['elo']:.4f} | "
+            f"{r_s['logistic_regression']:.4f} | {r_s['random_forest']:.4f} | "
+            f"{r_s['lightgbm']:.4f} | {r_s['expanding_class_frequency']:.4f} | "
+            f"{r_s['bet365']:.4f} | {r_s['pinnacle']:.4f} |"
         )
-        lines.append("|---|---|---|---|---|---|---|---|---|")
-        for s in DEV_SEASONS:
-            r_s = piv_rps.loc[s]
-            lines.append(
-                f"| {s} | {r_s['dixon_coles']:.4f} | {r_s['elo']:.4f} | "
-                f"{r_s['logistic_regression']:.4f} | {r_s['random_forest']:.4f} | "
-                f"{r_s['lightgbm']:.4f} | {r_s['expanding_class_frequency']:.4f} | "
-                f"{r_s['bet365']:.4f} | {r_s['pinnacle']:.4f} |"
-            )
-    else:
-        lines.append(
-            "| Season | Dixon-Coles | Elo | Logistic Regression | Random Forest | LightGBM | "
-            "Expanding Class Freq | Bet365 | Pinnacle |"
-        )
-        lines.append("|---|---|---|---|---|---|---|---|---|")
-        for s in DEV_SEASONS:
-            r_s = piv_rps.loc[s]
-            lines.append(
-                f"| {s} | {r_s['dixon_coles']:.4f} | {r_s['elo']:.4f} | "
-                f"{r_s['logistic_regression']:.4f} | {r_s['random_forest']:.4f} | "
-                f"Blocked (`libomp`) | {r_s['expanding_class_frequency']:.4f} | "
-                f"{r_s['bet365']:.4f} | {r_s['pinnacle']:.4f} |"
-            )
     lines.append("")
     lines.append("---")
     lines.append("")
@@ -473,9 +500,9 @@ def run_phase4b(
         "  - *Boundary Note & Hypothesis:* `k_factor = 10.0` and `season_regression = 0.2` are interior points of the "
         "wider grid, whereas `home_advantage = 0.0` sits at the lower edge of `[0.0, 20.0, 40.0, 60.0]`. "
         "**Hypothesis:** Because the ordered-logit mapping $\\sigma(\\theta_1 - \\beta d)$ fits free intercept thresholds "
-        "$(\\theta_1, \\theta_2)$, adding a constant home-advantage offset to $d = R_H - R_A + H$ is absorbed directly "
-        "into the fitted thresholds $(\\theta_1, \\theta_2)$ at prediction time and only alters the rating trajectory "
-        "through minor second-order shifts in expected score $E_H$ across balanced home/away schedules."
+        "$(\\theta_1, \\theta_2)$, adding a constant home-advantage offset to $d = R_H - R_A + H$ is absorbed into the "
+        "fitted cutpoints at prediction time and only alters the rating trajectory through minor second-order shifts "
+        "in expected score $E_H$ across balanced home/away schedules."
     )
     lines.append("")
     lines.append("### 3.2 Old Elo vs Re-Tuned Elo vs Frozen-Elo Diagnostic vs Dixon-Coles (Development Set)")
@@ -525,7 +552,7 @@ def run_phase4b(
         f"(paired difference `Frozen minus Normal Elo` = `{ci_frozen_vs_normal_elo[0]:+.5f}`, "
         f"95% bootstrap CI `[{ci_frozen_vs_normal_elo[1]:+.5f}, {ci_frozen_vs_normal_elo[2]:+.5f}]`). "
         f"**Hypothesis:** A substantial portion of normal Elo's advantage over static full-history Dixon-Coles "
-        f"(**{m_dc['rps']:.4f}**) comes from Elo's within-season matchday updates adapting to current-season team strength."
+        f"(**{m_dc['rps']:.4f}**) is attributable to Elo's within-season matchday updates adapting to current-season team strength."
     )
     lines.append("")
     lines.append("---")
@@ -538,30 +565,23 @@ def run_phase4b(
     for label, (m_diff, c_low, c_high) in bootstrap_rows:
         excl = "Yes" if (c_low > 0.0 or c_high < 0.0) else "No"
         lines.append(f"| **{label}** | `{m_diff:+.5f}` | `[{c_low:+.5f}, {c_high:+.5f}]` | {excl} |")
-    if not LIGHTGBM_AVAILABLE:
-        lines.append("| **LightGBM minus Elo** | — | — | Blocked (`libomp.dylib` missing) |")
-        lines.append("| **LightGBM minus Bet365** | — | — | Blocked (`libomp.dylib` missing) |")
-        lines.append("| **LightGBM minus Logistic Regression** | — | — | Blocked (`libomp.dylib` missing) |")
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 5. Hyperparameters, Features, Fit Times, and Feature Importances")
+    lines.append("## 5. Hyperparameters, Features, Fit Times, Sign Check, and Gain Importances")
     lines.append("")
     lines.append("### 5.1 Tuned Hyperparameters & Boundary Audit (Pre-Development Seasons 2008/09–2012/13)")
     lr_grid = lr_cfg["grid_search_space"]["C"]
     rf_grid = rf_cfg["grid_search_space"]
+    lgb_grid = lgbm_cfg["grid_search_space"]
+
     lines.append(
-        f"1. **Multinomial Logistic Regression (`logistic_regression`):** "
+        f"1. **Multinomial Logistic Regression (`logistic_regression`, extended grid):** "
         f"Tuned in `{lr_cfg.get('tuning_seconds', 0.0):.2f}s`, pre-dev mean RPS `{lr_cfg['best_pre_dev_mean_rps']:.6f}`."
     )
     lines.append(f"   - {_describe_grid_edge('C', lr_cfg['C'], lr_grid)}")
     lines.append(
-        "   - *Hypothesis on boundary selection:* The 32 rolling/venue/EWM difference features are strongly collinear "
-        "(e.g. L5, L10, EWM-5, and EWM-10 points/goals/shots), so strong L2 shrinkage (`C = 0.003`) dampens variance "
-        "and prevents overfitting on correlated form predictors."
-    )
-    lines.append(
-        f"2. **Random Forest (`random_forest`, 500 trees):** "
+        f"2. **Random Forest (`random_forest`, 500 trees, extended grid):** "
         f"Tuned in `{rf_cfg.get('tuning_seconds', 0.0):.2f}s`, pre-dev mean RPS `{rf_cfg['best_pre_dev_mean_rps']:.6f}`."
     )
     lines.append(f"   - {_describe_grid_edge('max_depth', rf_cfg['max_depth'], rf_grid['max_depth'])}")
@@ -570,6 +590,22 @@ def run_phase4b(
     )
     lines.append(
         f"   - {_describe_grid_edge('max_features', rf_cfg['max_features'], rf_grid['max_features'])}"
+    )
+    lines.append(
+        f"3. **LightGBM (`lightgbm`, early stopping on last training season):** "
+        f"Tuned in `{lgbm_cfg.get('tuning_seconds', 0.0):.2f}s`, pre-dev mean RPS `{lgbm_cfg['best_pre_dev_mean_rps']:.6f}`."
+    )
+    lines.append(
+        f"   - {_describe_grid_edge('num_leaves', lgbm_cfg['num_leaves'], lgb_grid['num_leaves'])}"
+    )
+    lines.append(
+        f"   - {_describe_grid_edge('min_data_in_leaf', lgbm_cfg['min_data_in_leaf'], lgb_grid['min_data_in_leaf'])}"
+    )
+    lines.append(
+        f"   - {_describe_grid_edge('feature_fraction', lgbm_cfg['feature_fraction'], lgb_grid['feature_fraction'])}"
+    )
+    lines.append(
+        f"   - {_describe_grid_edge('lambda_l2', lgbm_cfg['lambda_l2'], lgb_grid['lambda_l2'])}"
     )
     lines.append("")
     lines.append("### 5.2 Logistic Regression Feature List (Verified by Code)")
@@ -587,91 +623,125 @@ def run_phase4b(
         + "."
     )
     lines.append("")
-    lines.append("### 5.3 Per-Season Fit Times (Development Run)")
-    lines.append("| Target Season | Training Matches | Logistic Regression Fit (s) | Random Forest Fit (s) | LightGBM Fit (s) |")
-    lines.append("|---|---|---|---|---|")
+    lines.append("### 5.3 Per-Season Fit Times & LightGBM Early-Stopped Boosting Rounds (Development Run)")
+    lines.append("| Target Season | Training Matches | Logistic Regression Fit (s) | Random Forest Fit (s) | LightGBM Fit (s) | LightGBM Chosen Rounds |")
+    lines.append("|---|---|---|---|---|---|")
     fit_df = pd.DataFrame(fit_times)
     piv_fit = fit_df.pivot(index="season", columns="model", values="fit_seconds")
+    lgb_rounds_map = {
+        r["season"]: int(r["best_n_estimators"])
+        for r in fit_times
+        if r["model"] == "lightgbm"
+    }
     for s in DEV_SEASONS:
         r_f = piv_fit.loc[s]
         n_tr = int(fit_df[fit_df["season"] == s]["n_train"].iloc[0])
-        lgb_str = f"{r_f['lightgbm']:.4f}s" if "lightgbm" in r_f and pd.notna(r_f["lightgbm"]) else "Blocked (`libomp`)"
         lines.append(
-            f"| {s} | {n_tr} | {r_f['logistic_regression']:.4f}s | {r_f['random_forest']:.4f}s | {lgb_str} |"
+            f"| {s} | {n_tr} | {r_f['logistic_regression']:.4f}s | "
+            f"{r_f['random_forest']:.4f}s | {r_f['lightgbm']:.4f}s | {lgb_rounds_map[s]} |"
         )
     lines.append("")
-    lines.append("### 5.4 Top 10 Standardized Logistic-Regression Coefficients (Fitted on 2000/01–2016/17)")
-    lines.append("Ranked by maximum absolute standardized coefficient across `[H (0), D (1), A (2)]`:")
+    lines.append("### 5.4 Standardized Logistic-Regression Coefficients (Directional Sign Check Only)")
+    lines.append(
+        "*Note: Because the 32 rolling, venue-rolling, and exponentially weighted difference features are strongly "
+        "collinear, standardized logistic regression coefficients do not measure standalone feature importance. "
+        "The 10 largest-magnitude coefficients from the `2000/01`–`2016/17` fit are shown below strictly as a directional "
+        "sign check (confirming positive home-minus-away offensive/points differentials carry positive signs for Home "
+        "and negative signs for Away, while defensive concession differentials carry the opposite signs):*"
+    )
     lines.append("")
-    lines.append("| Rank | Feature | Coef (Home, H=0) | Coef (Draw, D=1) | Coef (Away, A=2) | Max $|\\text{Coef}|$ | L2 Norm |")
-    lines.append("|---|---|---|---|---|---|---|")
-    for idx, r in top_lr_coefs.iterrows():
+    lines.append("| Feature | Coef (Home, H=0) | Coef (Draw, D=1) | Coef (Away, A=2) |")
+    lines.append("|---|---|---|---|")
+    for _, r in top_lr_coefs.iterrows():
         lines.append(
-            f"| {int(idx) + 1} | `{r['feature']}` | {r['coef_H']:+.4f} | {r['coef_D']:+.4f} | "
-            f"{r['coef_A']:+.4f} | **{r['max_abs_coef']:.4f}** | {r['l2_norm']:.4f} |"
+            f"| `{r['feature']}` | {r['coef_H']:+.4f} | {r['coef_D']:+.4f} | {r['coef_A']:+.4f} |"
         )
     lines.append("")
-    lines.append("### 5.5 LightGBM Status / Top 15 Gain Importances")
-    if LIGHTGBM_AVAILABLE and last_lgbm_model is not None:
-        top_lgbm = last_lgbm_model.get_top_gain_importances(top_n=15)
-        lines.append("| Rank | Feature | Total Gain Importance | Split Count |")
-        lines.append("|---|---|---|---|")
-        for idx, r in top_lgbm.iterrows():
-            lines.append(
-                f"| {int(idx) + 1} | `{r['feature']}` | {r['gain_importance']:.2f} | {int(r['split_importance'])} |"
-            )
-    else:
+    lines.append("### 5.5 Top 15 LightGBM Gain Importances (Fitted on 2000/01–2016/17)")
+    lines.append(
+        "*Note: Gain importances computed over strongly correlated rolling and exponentially weighted form features "
+        "are unstable across folds and split choices, as tree splits partition gain among interchangeable collinear predictors.*"
+    )
+    lines.append("")
+    lines.append("| Rank | Feature | Total Gain Importance | Split Count |")
+    lines.append("|---|---|---|---|")
+    for idx, r in top_lgbm_gain.iterrows():
         lines.append(
-            "LightGBM (`lightgbm==4.7.0`) could not be imported because the macOS OpenMP runtime library "
-            "`libomp.dylib` is not installed on the machine. Exact error captured at import time:"
-        )
-        lines.append("")
-        lines.append("```text")
-        lines.append(str(LIGHTGBM_IMPORT_ERROR))
-        lines.append("```")
-        lines.append(
-            "Per the Phase 4b specification (*\"If lightgbm cannot be imported because of a missing system library, "
-            "report the exact error and stop that part instead of installing system packages\"*), no system packages "
-            "were modified."
+            f"| {int(idx) + 1} | `{r['feature']}` | {r['gain_importance']:.2f} | {int(r['split_importance'])} |"
         )
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 6. Sanity Check & Hypotheses")
-    # Check [0.190, 0.2296] bounds for all evaluated models
+    lines.append("## 6. Cross-Model Diversity & Equal-Weight Average Diagnostic (Not Part of Any Ladder)")
+    lines.append(
+        "*Diagnostic note: The tables below inspect prediction diversity across the five base models on the "
+        f"{n_dev} development matches and evaluate an untuned equal-weight average (`1/5` per model). "
+        "This equal-weight average is a diagnostic only and is not part of the Phase 5 combiner ladder.*"
+    )
+    lines.append("")
+    lines.append("### 6.1 Pairwise Pearson Correlation Matrix of Per-Match RPS Across the Five Base Models")
+    header_models = " | ".join(base_model_labels[m] for m in base_model_keys)
+    lines.append(f"| Model | {header_models} |")
+    lines.append("|---|" + "|".join(["---"] * len(base_model_keys)) + "|")
+    for m1 in base_model_keys:
+        row_cells = " | ".join(f"{rps_corr_matrix.loc[m1, m2]:.4f}" for m2 in base_model_keys)
+        lines.append(f"| **{base_model_labels[m1]}** | {row_cells} |")
+    lines.append("")
+    lines.append("### 6.2 Mean Absolute Difference in $P(\\text{Home})$ Between Each Pair of Base Models")
+    lines.append(f"| Model | {header_models} |")
+    lines.append("|---|" + "|".join(["---"] * len(base_model_keys)) + "|")
+    for m1 in base_model_keys:
+        row_cells = " | ".join(f"{pH_mad_matrix.loc[m1, m2]:.4f}" for m2 in base_model_keys)
+        lines.append(f"| **{base_model_labels[m1]}** | {row_cells} |")
+    lines.append("")
+    lines.append("### 6.3 Untuned Equal-Weight Average Diagnostic (No Tuned Weights)")
+    excl_eq = "excludes zero" if (ci_eq_avg_vs_best[1] > 0.0 or ci_eq_avg_vs_best[2] < 0.0) else "includes zero"
+    lines.append(
+        f"- **Diagnostic Equal-Weight 5-Model Average (`1/5` each of Dixon-Coles, Elo, Logistic Regression, "
+        f"Random Forest, LightGBM):**"
+    )
+    lines.append(
+        f"  - Pooled RPS: **{equal_avg_metrics['rps']:.4f}** (`{equal_avg_metrics['rps']:.6f}`)"
+    )
+    lines.append(
+        f"  - Pooled Log Loss: **{equal_avg_metrics['log_loss']:.4f}**, Brier: **{equal_avg_metrics['brier']:.4f}**, "
+        f"Accuracy: **{equal_avg_metrics['accuracy']*100:.2f}%**, Macro-F1: **{equal_avg_metrics['macro_f1']:.4f}**"
+    )
+    lines.append(
+        f"- **Comparison vs Best Single Model by Dev RPS ({best_single_label}, RPS `{best_single_rps_val:.4f}` / `{best_single_rps_val:.6f}`):**"
+    )
+    lines.append(
+        f"  - Paired difference (`Equal-Weight Average minus {best_single_label}`): **`{ci_eq_avg_vs_best[0]:+.5f}`**"
+    )
+    lines.append(
+        f"  - 95% Bootstrap CI: **`[{ci_eq_avg_vs_best[1]:+.5f}, {ci_eq_avg_vs_best[2]:+.5f}]`** ({excl_eq})"
+    )
+    lines.append(
+        f"  - *Hypothesis:* Averaging long-memory ratings/goals models (`Dixon-Coles`, `Elo`) with short-window "
+        f"shot/form feature models (`Logistic Regression`, `Random Forest`, `LightGBM`) reduces individual model "
+        f"variance because the two model families exhibit non-trivial disagreement in $P(\\text{{Home}})$."
+    )
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 7. Sanity Check & Hypotheses")
     evaluated_models = [
-        ("Dixon-Coles", float(m_dc["rps"])),
-        ("Elo + Ordered Logit", float(m_elo["rps"])),
-        ("Logistic Regression", float(m_lr["rps"])),
-        ("Random Forest", float(m_rf["rps"])),
+        (base_model_labels[m], float(by_model.loc[m]["rps"])) for m in base_model_keys
     ]
-    if LIGHTGBM_AVAILABLE:
-        evaluated_models.append(("LightGBM", float(by_model.loc["lightgbm"]["rps"])))
-
     anomalies = [
         (name, val) for name, val in evaluated_models if val < 0.190 or val > float(m_exp["rps"])
     ]
     if not anomalies:
         model_summary_str = ", ".join(f"{name} (**{val:.4f}**)" for name, val in evaluated_models)
         lines.append(
-            f"- **Sanity Bounds Check (`0.190 <= RPS <= {m_exp['rps']:.4f}`):** All evaluated models fall strictly "
-            f"inside the expected non-leaking skill range between the bookmaker benchmark (`{m_b365['rps']:.4f}`) and "
-            f"the Expanding Class Frequency baseline (`{m_exp['rps']:.4f}`): {model_summary_str}. "
-            f"No model scored below `0.190` (which would indicate leakage) or above `{m_exp['rps']:.4f}` (which would indicate a bug)."
+            f"- **Sanity Bounds Check (`0.190 <= RPS <= {m_exp['rps']:.4f}`):** All five base models fall strictly "
+            f"inside the expected non-leaking skill range between `0.190` and the Expanding Class Frequency baseline "
+            f"(`{m_exp['rps']:.4f}`): {model_summary_str}. No model scored below `0.190` (which would call for a leakage "
+            f"investigation) or above `{m_exp['rps']:.4f}` (which would suggest a bug)."
         )
     else:
         for name, val in anomalies:
             lines.append(f"- **Plain Alert:** {name} scored RPS `{val:.4f}` outside `[0.190, {m_exp['rps']:.4f}]`.")
-
-    lines.append(
-        f"- **Comparison of ML Models vs Statistical Models:** `Random Forest` (**{m_rf['rps']:.4f}** RPS) and "
-        f"`Logistic Regression` (**{m_lr['rps']:.4f}** RPS) both outperform static full-history `Dixon-Coles` "
-        f"(**{m_dc['rps']:.4f}** RPS), while trailing sequential `Elo` (**{m_elo['rps']:.4f}** RPS) by "
-        f"`{m_rf['rps'] - m_elo['rps']:+.5f}` and `{m_lr['rps'] - m_elo['rps']:+.5f}` RPS respectively. "
-        f"**Hypothesis:** The 5- and 10-match rolling/EWM shot and point features capture short-term form better than "
-        f"un-decayed 13-to-17-year static Poisson ratings, whereas Elo's long-memory team rating backbone combined with "
-        f"in-season matchday updates captures persistent club hierarchy more effectively than 5-to-10-match rolling windows alone."
-    )
 
     out_rep = Path(report_path)
     out_rep.parent.mkdir(parents=True, exist_ok=True)
@@ -682,7 +752,10 @@ def run_phase4b(
         "pooled_scores": pooled_df,
         "season_scores": season_df,
         "diag_pooled": diag_pooled,
-        "top_lr_coefs": top_lr_coefs,
+        "equal_avg_metrics": equal_avg_metrics,
+        "ci_eq_avg_vs_best": ci_eq_avg_vs_best,
+        "rps_corr_matrix": rps_corr_matrix,
+        "pH_mad_matrix": pH_mad_matrix,
         "total_runtime": total_runtime,
     }
 

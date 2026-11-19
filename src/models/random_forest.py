@@ -196,9 +196,9 @@ class RandomForestModel(MatchModel):
 def tune_rf_hyperparameters(
     matches_core: pd.DataFrame,
     tune_seasons: Sequence[str] = PRE_DEV_TUNE_SEASONS,
-    max_depth_grid: Sequence[int] = (4, 6, 8),
-    min_samples_leaf_grid: Sequence[int] = (10, 20, 40),
-    max_features_grid: Sequence[str | float] = ("sqrt", 0.3),
+    max_depth_grid: Sequence[int] = (8, 10, 12),
+    min_samples_leaf_grid: Sequence[int] = (40, 80, 160),
+    max_features_grid: Sequence[str | float] = ("sqrt",),
     config_path: str | Path = MODELS_YAML,
 ) -> dict[str, Any]:
     """

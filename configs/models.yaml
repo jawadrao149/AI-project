@@ -37,7 +37,7 @@ dixon_coles:
   l2_penalty: 0.1
   max_goals: 10
 logistic_regression:
-  C: 0.003
+  C: 0.001
   tuned_on_seasons:
   - 2008/09
   - 2009/10
@@ -45,25 +45,40 @@ logistic_regression:
   - 2011/12
   - 2012/13
   selection_metric: rps
-  best_pre_dev_mean_rps: 0.196978
+  best_pre_dev_mean_rps: 0.196687
   best_pre_dev_season_rps: &id001
-    2008/09: 0.193907
-    2009/10: 0.189264
-    2010/11: 0.201295
-    2011/12: 0.206135
-    2012/13: 0.194286
+    2008/09: 0.193602
+    2009/10: 0.18863
+    2010/11: 0.201219
+    2011/12: 0.205185
+    2012/13: 0.194798
   grid_search_space:
     C:
+    - 0.0003
+    - 0.001
     - 0.003
     - 0.01
     - 0.03
-    - 0.1
-    - 0.3
-    - 1.0
   grid_results:
+  - C: 0.0003
+    mean_rps: 0.196799
+    season_rps:
+      2008/09: 0.194526
+      2009/10: 0.188201
+      2010/11: 0.200831
+      2011/12: 0.20466
+      2012/13: 0.19578
+  - C: 0.001
+    mean_rps: 0.196687
+    season_rps: *id001
   - C: 0.003
     mean_rps: 0.196978
-    season_rps: *id001
+    season_rps:
+      2008/09: 0.193907
+      2009/10: 0.189264
+      2010/11: 0.201295
+      2011/12: 0.206135
+      2012/13: 0.194286
   - C: 0.01
     mean_rps: 0.197313
     season_rps:
@@ -80,31 +95,7 @@ logistic_regression:
       2010/11: 0.201617
       2011/12: 0.207757
       2012/13: 0.193891
-  - C: 0.1
-    mean_rps: 0.197971
-    season_rps:
-      2008/09: 0.19479
-      2009/10: 0.190964
-      2010/11: 0.201882
-      2011/12: 0.208218
-      2012/13: 0.194
-  - C: 0.3
-    mean_rps: 0.198163
-    season_rps:
-      2008/09: 0.195026
-      2009/10: 0.191204
-      2010/11: 0.202017
-      2011/12: 0.208408
-      2012/13: 0.194162
-  - C: 1.0
-    mean_rps: 0.198275
-    season_rps:
-      2008/09: 0.19517
-      2009/10: 0.191361
-      2010/11: 0.202061
-      2011/12: 0.208521
-      2012/13: 0.194261
-  tuning_seconds: 1.331
+  tuning_seconds: 1.016
 random_forest:
   n_estimators: 500
   max_depth: 8
@@ -126,31 +117,35 @@ random_forest:
     2012/13: 0.192642
   grid_search_space:
     max_depth:
-    - 4
-    - 6
     - 8
-    min_samples_leaf:
     - 10
-    - 20
+    - 12
+    min_samples_leaf:
     - 40
+    - 80
+    - 160
     max_features:
     - sqrt
-    - 0.3
-  tuning_seconds: 159.893
+  tuning_seconds: 31.263
 lightgbm:
-  status: unavailable_missing_system_library
-  import_error: "OSError: dlopen(/Users/raojawad/Documents/Developer/AI-project/.venv/lib/python3.11/site-packages/lightgbm/lib/lib_lightgbm.dylib,\
-    \ 0x0006): Library not loaded: @rpath/libomp.dylib\n  Referenced from: <59CCDAC2-EBAE-32F7-ADF4-469B834532C9>\
-    \ /Users/raojawad/Documents/Developer/AI-project/.venv/lib/python3.11/site-packages/lightgbm/lib/lib_lightgbm.dylib\n\
-    \  Reason: tried: '/opt/homebrew/opt/libomp/lib/libomp.dylib' (no such file),\
-    \ '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/opt/libomp/lib/libomp.dylib'\
-    \ (no such file), '/opt/local/lib/libomp/libomp.dylib' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/local/lib/libomp/libomp.dylib'\
-    \ (no such file), '/opt/homebrew/opt/libomp/lib/libomp.dylib' (no such file),\
-    \ '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/opt/libomp/lib/libomp.dylib'\
-    \ (no such file), '/opt/local/lib/libomp/libomp.dylib' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/local/lib/libomp/libomp.dylib'\
-    \ (no such file), '/Users/raojawad/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/libomp.dylib'\
-    \ (no such file), '/Users/raojawad/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/libomp.dylib'\
-    \ (no such file)"
+  num_leaves: 4
+  min_data_in_leaf: 20
+  feature_fraction: 0.5
+  lambda_l2: 10.0
+  tuned_on_seasons:
+  - 2008/09
+  - 2009/10
+  - 2010/11
+  - 2011/12
+  - 2012/13
+  selection_metric: rps
+  best_pre_dev_mean_rps: 0.19756
+  best_pre_dev_season_rps:
+    2008/09: 0.194963
+    2009/10: 0.188156
+    2010/11: 0.203775
+    2011/12: 0.206434
+    2012/13: 0.194472
   grid_search_space:
     num_leaves:
     - 4
@@ -166,3 +161,4 @@ lightgbm:
     lambda_l2:
     - 1.0
     - 10.0
+  tuning_seconds: 143.437

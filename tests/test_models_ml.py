@@ -239,6 +239,15 @@ def test_ml_sample_weighting(matches_core: pd.DataFrame):
         atol=1e-10,
     )
 
+    lgbm_recent = LightGBMModel(max_n_estimators=60).fit(df_recent, sample_weight=None)
+    lgbm_zeroed = LightGBMModel(max_n_estimators=60).fit(df_four, sample_weight=w_zero_old)
+    assert lgbm_recent.best_n_estimators_ == lgbm_zeroed.best_n_estimators_
+    assert np.allclose(
+        lgbm_recent.predict_proba(te_df),
+        lgbm_zeroed.predict_proba(te_df),
+        atol=1e-10,
+    )
+
 
 def test_ml_feature_whitelist_enforcement(features_df: pd.DataFrame):
     """
@@ -275,3 +284,29 @@ def test_ml_feature_whitelist_enforcement(features_df: pd.DataFrame):
         RandomForestModel(features_df=tampered)
     with pytest.raises(AssertionError, match="do not match whitelist"):
         LightGBMModel(features_df=tampered)
+
+
+def test_lightgbm_early_stopping_and_gain_importances(matches_core: pd.DataFrame):
+    """
+    Verify LightGBM is available (not skipped), selects positive boosting rounds via
+    last-training-season early stopping, and returns top 15 gain importances from whitelisted features.
+    """
+    assert LIGHTGBM_AVAILABLE, f"LightGBM must be importable, got error: {LIGHTGBM_IMPORT_ERROR}"
+    whitelist = set(load_feature_whitelist())
+
+    tr_df = matches_core[matches_core["season"].isin(["2010/11", "2011/12", "2012/13"])]
+    te_df = matches_core[matches_core["season"] == "2013/14"]
+
+    model = LightGBMModel(max_n_estimators=150, early_stopping_rounds=20).fit(tr_df)
+    assert 1 <= model.best_n_estimators_ <= 150
+
+    probs = model.predict_proba(te_df)
+    assert probs.shape == (len(te_df), 3)
+    assert np.allclose(probs.sum(axis=1), 1.0, atol=1e-6)
+
+    top_imp = model.get_top_gain_importances(top_n=15)
+    assert len(top_imp) == 15
+    assert set(top_imp["feature"]).issubset(whitelist)
+    assert (top_imp["gain_importance"] >= 0.0).all()
+    assert top_imp["gain_importance"].is_monotonic_decreasing
+

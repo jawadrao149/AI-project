@@ -221,7 +221,7 @@ class LogisticRegressionModel(MatchModel):
 def tune_logreg_hyperparameters(
     matches_core: pd.DataFrame,
     tune_seasons: Sequence[str] = PRE_DEV_TUNE_SEASONS,
-    c_grid: Sequence[float] = (0.003, 0.01, 0.03, 0.1, 0.3, 1.0),
+    c_grid: Sequence[float] = (0.0003, 0.001, 0.003, 0.01, 0.03),
     config_path: str | Path = MODELS_YAML,
 ) -> dict[str, Any]:
     """

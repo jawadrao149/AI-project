@@ -217,7 +217,8 @@ class LightGBMModel(MatchModel):
                     X_sub,
                     y_sub,
                     sample_weight=w_sub,
-                    eval_set=[(X_val, y_val)],
+                    eval_X=X_val,
+                    eval_y=y_val,
                     eval_sample_weight=[w_val] if w_val is not None else None,
                     callbacks=[lgb.early_stopping(self.early_stopping_rounds, verbose=False)],
                 )
@@ -330,10 +331,14 @@ def tune_lgbm_hyperparameters(
             existing = yaml.safe_load(f) or {}
 
     existing["lightgbm"] = {
-        "status": "tuned",
-        **best_entry,
+        "num_leaves": best_entry["num_leaves"],
+        "min_data_in_leaf": best_entry["min_data_in_leaf"],
+        "feature_fraction": best_entry["feature_fraction"],
+        "lambda_l2": best_entry["lambda_l2"],
         "tuned_on_seasons": list(tune_seasons),
         "selection_metric": "rps",
+        "best_pre_dev_mean_rps": best_entry["mean_rps"],
+        "best_pre_dev_season_rps": best_entry["season_rps"],
         "grid_search_space": {
             "num_leaves": [int(x) for x in num_leaves_grid],
             "min_data_in_leaf": [int(x) for x in min_data_in_leaf_grid],
