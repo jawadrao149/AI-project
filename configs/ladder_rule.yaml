@@ -1,0 +1,45 @@
+# Pre-registered combiner ladder selection rule for Phase 6a.
+# Committed prior to running any Phase 6a combiner or ensemble experiments.
+
+rule_in_words: >-
+  The combiner ladder consists of three combiners evaluated on the 1,900 development
+  matches (2013/14 to 2017/18): simple_average, weighted_vote, and stack. All three
+  combiners are reported regardless of selection. The headline combiner starts as
+  simple_average. It switches to weighted_vote only if the paired match-level
+  bootstrap 95% confidence interval of (weighted_vote per-match RPS minus
+  simple_average per-match RPS) on the 1,900 development matches lies entirely
+  below zero (ci_upper < 0.0). Next, it switches to stack only if the paired
+  match-level bootstrap 95% confidence interval of (stack per-match RPS minus the
+  current headline combiner's per-match RPS) on the 1,900 development matches lies
+  entirely below zero (ci_upper < 0.0). Selection uses development seasons (2013/14
+  to 2017/18) exclusively; FINAL_TEST_SEASONS (2018/19 to 2025/26) are never used
+  for selection.
+
+parameters:
+  starting_headline: simple_average
+  ladder_order:
+    - simple_average
+    - weighted_vote
+    - stack
+  report_all_combiners: true
+  selection_seasons:
+    - "2013/14"
+    - "2014/15"
+    - "2015/16"
+    - "2016/17"
+    - "2017/18"
+  n_selection_matches: 1900
+  primary_metric: rps
+  bootstrap_resamples: 2000
+  confidence_level: 0.95
+  seed_config: configs/seed.yaml
+  significance_condition: "ci_upper < 0.0"
+  steps:
+    - step: 1
+      candidate: weighted_vote
+      compare_against: simple_average
+      switch_if: "ci_95_upper(weighted_vote_rps - simple_average_rps) < 0.0"
+    - step: 2
+      candidate: stack
+      compare_against: current_headline
+      switch_if: "ci_95_upper(stack_rps - current_headline_rps) < 0.0"

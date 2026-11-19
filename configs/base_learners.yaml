@@ -1,0 +1,49 @@
+description: Pre-registered specification of the five base learners for the Phase
+  6a combiner ladder and the final test. Kernels and hyperparameters are read by code
+  from configs/chosen_kernels.yaml and configs/models.yaml. These five are the only
+  base learners for the ladder and for the final test.
+sources:
+  chosen_kernels_config: configs/chosen_kernels.yaml
+  models_config: configs/models.yaml
+learner_order:
+- dixon_coles
+- elo
+- logistic_regression
+- random_forest
+- lightgbm
+n_base_learners: 5
+base_learners:
+  dixon_coles:
+    model: dixon_coles
+    kernel: exp_h1
+    hyperparameters:
+      l2_penalty: 1.0
+      max_goals: 10
+  elo:
+    model: elo
+    kernel: none
+    hyperparameters:
+      k_factor: 10.0
+      home_advantage: 0.0
+      season_regression: 0.2
+  logistic_regression:
+    model: logistic_regression
+    kernel: full_uniform
+    hyperparameters:
+      C: 0.001
+  random_forest:
+    model: random_forest
+    kernel: full_uniform
+    hyperparameters:
+      n_estimators: 500
+      max_depth: 8
+      min_samples_leaf: 40
+      max_features: sqrt
+  lightgbm:
+    model: lightgbm
+    kernel: full_uniform
+    hyperparameters:
+      num_leaves: 4
+      min_data_in_leaf: 20
+      feature_fraction: 0.5
+      lambda_l2: 10.0
