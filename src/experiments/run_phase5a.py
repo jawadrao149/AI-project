@@ -69,7 +69,8 @@ MODEL_DISPLAY_NAMES: dict[str, str] = {
     "elo": "Elo + Ordered Logit",
 }
 
-DC_L2_GRID: tuple[float, ...] = (0.03, 0.1, 0.3, 1.0)
+DC_OLD_L2_GRID: tuple[float, ...] = (0.03, 0.1, 0.3, 1.0)
+DC_L2_GRID: tuple[float, ...] = (0.3, 1.0, 3.0, 10.0)
 LR_C_GRID: tuple[float, ...] = (0.0003, 0.001, 0.003, 0.01, 0.03)
 RF_DEPTH_GRID: tuple[int, ...] = (6, 8, 10)
 RF_LEAF_GRID: tuple[int, ...] = (20, 40, 80)
@@ -960,7 +961,8 @@ def run_phase5a(
     lines.append("")
     lines.append("## 6. Chosen Hyperparameters per Model and Kernel (Tuned on 2008/09–2012/13)")
     lines.append("")
-    lines.append("### 6.1 Dixon-Coles (`l2_penalty` in `{0.03, 0.1, 0.3, 1.0}`)")
+    dc_grid_str = ", ".join(str(x) for x in DC_L2_GRID)
+    lines.append(f"### 6.1 Dixon-Coles (`l2_penalty` in `{{{dc_grid_str}}}`)")
     lines.append("| Kernel | Chosen `l2_penalty` (Edge Check) | Pre-Dev Mean RPS (2008/09–2012/13) | Dev Pooled RPS (2013/14–2017/18) |")
     lines.append("|---|---|---|---|")
     for k in KERNEL_NAMES:
@@ -1052,6 +1054,168 @@ def run_phase5a(
         "selection_result": selection_result,
         "ess_full_df": ess_full_df,
         "total_runtime": total_runtime,
+    }
+
+
+def retune_dixon_coles_and_update_phase5a(
+    core_path: str | Path = CORE_PATH,
+    models_config_path: str | Path = MODELS_YAML,
+    selection_rule_path: str | Path = SELECTION_RULE_PATH,
+    chosen_kernels_path: str | Path = CHOSEN_KERNELS_PATH,
+    predictions_path: str | Path = PREDICTIONS_PATH,
+    report_path: str | Path = REPORT_PATH,
+    n_jobs: int = 8,
+) -> dict[str, Any]:
+    """
+    Phase 5b Step 0: One extension of the Dixon-Coles l2_penalty grid to {0.3, 1.0, 3.0, 10.0}.
+    Re-tunes only Dixon-Coles on pre-development seasons 2008/09 to 2012/13, re-runs only the
+    Dixon-Coles development predictions for all 8 kernels in data/predictions/dev_phase5a.parquet,
+    and re-applies configs/selection_rule.yaml unchanged by code to update configs/chosen_kernels.yaml
+    and reports/phase5a_report.md.
+    """
+    assert_selection_allowed(PRE_DEV_TUNE_SEASONS)
+    assert_selection_allowed(DEV_SEASONS)
+
+    matches_core = pd.read_parquet(core_path)
+    dev_matches = matches_core[matches_core["season"].isin(DEV_SEASONS)].copy()
+    n_dev = len(dev_matches)
+
+    cfg_path = Path(models_config_path)
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        models_cfg = yaml.safe_load(f)
+
+    chosen_path = Path(chosen_kernels_path)
+    with open(chosen_path, "r", encoding="utf-8") as f:
+        old_chosen = yaml.safe_load(f)
+
+    # Preserve previous grid results if not already stored
+    prev_history = models_cfg.get("dixon_coles", {}).get("previous_grid_extension_comparison")
+    if prev_history is None:
+        old_dc_by_k = models_cfg["dixon_coles"]["by_kernel"]
+        old_dc_dec = old_chosen["decisions"]["dixon_coles"]
+        prev_history = {
+            "old_grid": list(DC_OLD_L2_GRID),
+            "old_chosen_kernel": str(old_dc_dec["chosen_kernel"]),
+            "old_chosen_pooled_dev_rps": float(old_dc_dec["chosen_pooled_dev_rps"]),
+            "by_kernel": {
+                k: {
+                    "old_l2_penalty": float(old_dc_by_k[k]["l2_penalty"]),
+                    "old_pre_dev_mean_rps": float(old_dc_by_k[k]["best_pre_dev_mean_rps"]),
+                    "old_pooled_dev_rps": float(old_dc_dec["comparisons"][k]["pooled_dev_rps"]),
+                }
+                for k in KERNEL_NAMES
+            },
+        }
+
+    # 1. Re-tune Dixon-Coles across all 8 kernels with DC_L2_GRID = (0.3, 1.0, 3.0, 10.0)
+    t0 = time.perf_counter()
+    dc_pairs = Parallel(n_jobs=n_jobs)(
+        delayed(_tune_single_kernel_dc)(k, matches_core, PRE_DEV_TUNE_SEASONS)
+        for k in KERNEL_NAMES
+    )
+    dc_by_k = dict(dc_pairs)
+    dc_sec = time.perf_counter() - t0
+    print(f"Re-tuned Dixon-Coles on extended grid {list(DC_L2_GRID)} in {dc_sec:.2f}s")
+
+    # 2. Re-run only Dixon-Coles development predictions for all 8 kernels
+    existing_preds = pd.read_parquet(predictions_path)
+    non_dc_preds = existing_preds[existing_preds["model"] != "dixon_coles"].copy()
+
+    dc_frames: list[pd.DataFrame] = []
+    for s in DEV_SEASONS:
+        tr_idx = train_indices(matches_core, s)
+        train_df = matches_core.iloc[tr_idx].copy()
+        test_df = matches_core[matches_core["season"] == s].copy()
+        for k in KERNEL_NAMES:
+            w_vec = compute_kernel_weights(train_df, s, k, full_df=matches_core)
+            dc_hp = dc_by_k[k]
+            dc_model = DixonColesModel(
+                l2_penalty=float(dc_hp["l2_penalty"]),
+                max_goals=int(dc_hp.get("max_goals", 10)),
+            ).fit(train_df, sample_weight=w_vec)
+            dc_probs = dc_model.predict_proba(test_df)
+            dc_frames.append(pd.DataFrame({
+                "season": test_df["season"].to_numpy(),
+                "match_id": test_df["match_id"].to_numpy(),
+                "model": "dixon_coles",
+                "kernel": k,
+                "pH": dc_probs[:, 0],
+                "pD": dc_probs[:, 1],
+                "pA": dc_probs[:, 2],
+            }))
+
+    new_dc_preds = pd.concat(dc_frames, ignore_index=True)
+    dev_preds = pd.concat([non_dc_preds, new_dc_preds], ignore_index=True)
+    validate_predictions(dev_preds, matches_core=matches_core)
+    dev_preds.to_parquet(predictions_path, index=False)
+
+    # 3. Re-apply configs/selection_rule.yaml unchanged by code
+    p_expanding = predict_expanding_class_frequency(dev_matches, history_matches_df=matches_core)
+    p_b365 = get_bookmaker_benchmark("Bet365", seasons=DEV_SEASONS)[
+        ["season", "match_id", "model", "kernel", "pH", "pD", "pA"]
+    ]
+    all_preds = pd.concat([dev_preds, p_expanding, p_b365], ignore_index=True)
+    validate_predictions(all_preds, matches_core=matches_core)
+
+    pooled_scores = score(all_preds, labels=dev_matches, seasons=DEV_SEASONS, per_season=False)
+    season_scores = score(all_preds, labels=dev_matches, seasons=DEV_SEASONS, per_season=True)
+
+    y_dev = dev_matches["FTR"].to_numpy()
+    rps_by_mk: dict[tuple[str, str], np.ndarray] = {}
+    for (m_name, k_name), grp in all_preds.groupby(["model", "kernel"]):
+        aligned = dev_matches[["match_id"]].merge(grp, on="match_id")
+        probs = aligned[["pH", "pD", "pA"]].to_numpy(dtype=np.float64)
+        rps_by_mk[(str(m_name), str(k_name))] = ranked_probability_score(
+            probs, y_dev, per_match=True
+        )
+
+    selection_result = apply_selection_rule(rps_by_mk, rule_path=selection_rule_path)
+    elo_pooled_rps = float(
+        pooled_scores.loc[
+            (pooled_scores["model"] == "elo") & (pooled_scores["kernel"] == "none"),
+            "rps",
+        ].iloc[0]
+    )
+    selection_result["elo_reference"] = {
+        "chosen_kernel": "none",
+        "pooled_dev_rps": round(elo_pooled_rps, 6),
+        "note": "Elo has no sample-weight kernel; tuned through K-factor.",
+    }
+    with open(chosen_path, "w", encoding="utf-8") as f:
+        yaml.dump(selection_result, f, default_flow_style=False, sort_keys=False)
+
+    # Record comparison metadata in configs/models.yaml under dixon_coles
+    new_dc_dec = selection_result["decisions"]["dixon_coles"]
+    prev_history["new_grid"] = list(DC_L2_GRID)
+    prev_history["new_chosen_kernel"] = str(new_dc_dec["chosen_kernel"])
+    prev_history["new_chosen_pooled_dev_rps"] = float(new_dc_dec["chosen_pooled_dev_rps"])
+    prev_history["chosen_kernel_changed"] = bool(
+        prev_history["old_chosen_kernel"] != prev_history["new_chosen_kernel"]
+    )
+    for k in KERNEL_NAMES:
+        prev_history["by_kernel"][k]["new_l2_penalty"] = float(dc_by_k[k]["l2_penalty"])
+        prev_history["by_kernel"][k]["new_pre_dev_mean_rps"] = float(dc_by_k[k]["best_pre_dev_mean_rps"])
+        prev_history["by_kernel"][k]["new_pooled_dev_rps"] = float(
+            new_dc_dec["comparisons"][k]["pooled_dev_rps"]
+        )
+
+    models_cfg["dixon_coles"]["l2_penalty"] = dc_by_k["full_uniform"]["l2_penalty"]
+    models_cfg["dixon_coles"]["max_goals"] = 10
+    models_cfg["dixon_coles"]["tuned_on_seasons"] = list(PRE_DEV_TUNE_SEASONS)
+    models_cfg["dixon_coles"]["grid_search_space"] = {"l2_penalty": list(DC_L2_GRID)}
+    models_cfg["dixon_coles"]["tuning_seconds"] = round(dc_sec, 3)
+    models_cfg["dixon_coles"]["by_kernel"] = dc_by_k
+    models_cfg["dixon_coles"]["previous_grid_extension_comparison"] = prev_history
+
+    with open(cfg_path, "w", encoding="utf-8") as f:
+        yaml.dump(models_cfg, f, default_flow_style=False, sort_keys=False)
+
+    return {
+        "dixon_coles_by_kernel": dc_by_k,
+        "comparison": prev_history,
+        "selection_result": selection_result,
+        "pooled_scores": pooled_scores,
+        "season_scores": season_scores,
     }
 
 

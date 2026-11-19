@@ -9,67 +9,66 @@ decisions:
   dixon_coles:
     chosen_kernel: exp_h1
     chosen_pooled_dev_rps: 0.200005
-    default_pooled_dev_rps: 0.204366
-    n_qualifying_kernels: 7
+    default_pooled_dev_rps: 0.204151
+    n_qualifying_kernels: 6
     qualifying_kernels:
     - exp_h1
     - exp_h2
     - rect_5
     - rect_3
-    - exp_h0.5
     - exp_h4
     - rect_10
-    reason: 95% bootstrap CI [-0.00713, -0.00155] of (exp_h1 - full_uniform) lies
-      strictly below zero and achieves lowest pooled dev RPS (0.200005) among 7 qualifying
+    reason: 95% bootstrap CI [-0.00684, -0.00140] of (exp_h1 - full_uniform) lies
+      strictly below zero and achieves lowest pooled dev RPS (0.200005) among 6 qualifying
       kernel(s).
     comparisons:
       full_uniform:
-        pooled_dev_rps: 0.204366
+        pooled_dev_rps: 0.204151
         mean_diff_vs_full_uniform: 0.0
         ci_95_lower: 0.0
         ci_95_upper: 0.0
         ci_strictly_below_zero: false
       rect_3:
-        pooled_dev_rps: 0.200777
-        mean_diff_vs_full_uniform: -0.003589
-        ci_95_lower: -0.006435
-        ci_95_upper: -0.000812
+        pooled_dev_rps: 0.201096
+        mean_diff_vs_full_uniform: -0.003055
+        ci_95_lower: -0.005762
+        ci_95_upper: -0.000457
         ci_strictly_below_zero: true
       rect_5:
-        pooled_dev_rps: 0.200333
-        mean_diff_vs_full_uniform: -0.004033
-        ci_95_lower: -0.006266
-        ci_95_upper: -0.00168
+        pooled_dev_rps: 0.200338
+        mean_diff_vs_full_uniform: -0.003813
+        ci_95_lower: -0.006
+        ci_95_upper: -0.001668
         ci_strictly_below_zero: true
       rect_10:
-        pooled_dev_rps: 0.202307
-        mean_diff_vs_full_uniform: -0.002059
-        ci_95_lower: -0.003266
-        ci_95_upper: -0.00083
+        pooled_dev_rps: 0.202032
+        mean_diff_vs_full_uniform: -0.002119
+        ci_95_lower: -0.003249
+        ci_95_upper: -0.000998
         ci_strictly_below_zero: true
       exp_h0.5:
-        pooled_dev_rps: 0.200841
-        mean_diff_vs_full_uniform: -0.003524
-        ci_95_lower: -0.006928
-        ci_95_upper: -2.0e-06
-        ci_strictly_below_zero: true
+        pooled_dev_rps: 0.200983
+        mean_diff_vs_full_uniform: -0.003168
+        ci_95_lower: -0.006603
+        ci_95_upper: 0.00033
+        ci_strictly_below_zero: false
       exp_h1:
         pooled_dev_rps: 0.200005
-        mean_diff_vs_full_uniform: -0.00436
-        ci_95_lower: -0.007132
-        ci_95_upper: -0.001551
+        mean_diff_vs_full_uniform: -0.004146
+        ci_95_lower: -0.006835
+        ci_95_upper: -0.0014
         ci_strictly_below_zero: true
       exp_h2:
-        pooled_dev_rps: 0.200036
-        mean_diff_vs_full_uniform: -0.00433
-        ci_95_lower: -0.006449
-        ci_95_upper: -0.002187
+        pooled_dev_rps: 0.200039
+        mean_diff_vs_full_uniform: -0.004112
+        ci_95_lower: -0.006168
+        ci_95_upper: -0.002077
         ci_strictly_below_zero: true
       exp_h4:
-        pooled_dev_rps: 0.201174
-        mean_diff_vs_full_uniform: -0.003191
-        ci_95_lower: -0.00451
-        ci_95_upper: -0.001881
+        pooled_dev_rps: 0.201161
+        mean_diff_vs_full_uniform: -0.00299
+        ci_95_lower: -0.00431
+        ci_95_upper: -0.001687
         ci_strictly_below_zero: true
   logistic_regression:
     chosen_kernel: full_uniform

@@ -34,7 +34,7 @@ elo:
     - 0.2
     - 0.3
 dixon_coles:
-  l2_penalty: 1.0
+  l2_penalty: 10.0
   max_goals: 10
   tuned_on_seasons:
   - 2008/09
@@ -44,62 +44,62 @@ dixon_coles:
   - 2012/13
   grid_search_space:
     l2_penalty:
-    - 0.03
-    - 0.1
     - 0.3
     - 1.0
-  tuning_seconds: 3.132
+    - 3.0
+    - 10.0
+  tuning_seconds: 3.507
   by_kernel:
     full_uniform:
-      l2_penalty: 1.0
+      l2_penalty: 10.0
       max_goals: 10
-      best_pre_dev_mean_rps: 0.1997
+      best_pre_dev_mean_rps: 0.199445
       best_pre_dev_season_rps:
-        2008/09: 0.193573
-        2009/10: 0.190596
-        2010/11: 0.204053
-        2011/12: 0.215426
-        2012/13: 0.194853
+        2008/09: 0.19394
+        2009/10: 0.190242
+        2010/11: 0.203113
+        2011/12: 0.214744
+        2012/13: 0.195188
     rect_3:
-      l2_penalty: 1.0
+      l2_penalty: 10.0
       max_goals: 10
-      best_pre_dev_mean_rps: 0.196147
+      best_pre_dev_mean_rps: 0.1959
       best_pre_dev_season_rps:
-        2008/09: 0.191693
-        2009/10: 0.188873
-        2010/11: 0.204521
-        2011/12: 0.207776
-        2012/13: 0.18787
+        2008/09: 0.19202
+        2009/10: 0.188603
+        2010/11: 0.201821
+        2011/12: 0.207845
+        2012/13: 0.189212
     rect_5:
-      l2_penalty: 1.0
+      l2_penalty: 10.0
       max_goals: 10
-      best_pre_dev_mean_rps: 0.197195
+      best_pre_dev_mean_rps: 0.197014
       best_pre_dev_season_rps:
-        2008/09: 0.193079
-        2009/10: 0.188034
-        2010/11: 0.204189
-        2011/12: 0.213176
-        2012/13: 0.187498
+        2008/09: 0.193125
+        2009/10: 0.187908
+        2010/11: 0.202608
+        2011/12: 0.212765
+        2012/13: 0.188664
     rect_10:
-      l2_penalty: 1.0
+      l2_penalty: 10.0
       max_goals: 10
-      best_pre_dev_mean_rps: 0.199286
+      best_pre_dev_mean_rps: 0.199048
       best_pre_dev_season_rps:
-        2008/09: 0.193573
-        2009/10: 0.190596
-        2010/11: 0.204053
-        2011/12: 0.214823
-        2012/13: 0.193383
+        2008/09: 0.19394
+        2009/10: 0.190242
+        2010/11: 0.203113
+        2011/12: 0.21411
+        2012/13: 0.193834
     exp_h0.5:
-      l2_penalty: 0.03
+      l2_penalty: 0.3
       max_goals: 10
-      best_pre_dev_mean_rps: 0.195223
+      best_pre_dev_mean_rps: 0.19545
       best_pre_dev_season_rps:
-        2008/09: 0.191571
-        2009/10: 0.188329
-        2010/11: 0.203161
-        2011/12: 0.204176
-        2012/13: 0.188875
+        2008/09: 0.191753
+        2009/10: 0.188602
+        2010/11: 0.202561
+        2011/12: 0.2042
+        2012/13: 0.190133
     exp_h1:
       l2_penalty: 1.0
       max_goals: 10
@@ -111,25 +111,98 @@ dixon_coles:
         2011/12: 0.20654
         2012/13: 0.187881
     exp_h2:
-      l2_penalty: 1.0
+      l2_penalty: 3.0
       max_goals: 10
-      best_pre_dev_mean_rps: 0.196358
+      best_pre_dev_mean_rps: 0.196148
       best_pre_dev_season_rps:
-        2008/09: 0.191959
-        2009/10: 0.188387
-        2010/11: 0.2025
-        2011/12: 0.210625
-        2012/13: 0.18832
+        2008/09: 0.192056
+        2009/10: 0.188045
+        2010/11: 0.201812
+        2011/12: 0.209997
+        2012/13: 0.188829
     exp_h4:
-      l2_penalty: 1.0
+      l2_penalty: 10.0
       max_goals: 10
-      best_pre_dev_mean_rps: 0.19772
+      best_pre_dev_mean_rps: 0.197413
       best_pre_dev_season_rps:
-        2008/09: 0.192635
-        2009/10: 0.189306
-        2010/11: 0.203075
-        2011/12: 0.213031
-        2012/13: 0.190554
+        2008/09: 0.19324
+        2009/10: 0.188811
+        2010/11: 0.20146
+        2011/12: 0.211921
+        2012/13: 0.191632
+  previous_grid_extension_comparison:
+    old_grid:
+    - 0.03
+    - 0.1
+    - 0.3
+    - 1.0
+    old_chosen_kernel: exp_h1
+    old_chosen_pooled_dev_rps: 0.200005
+    by_kernel:
+      full_uniform:
+        old_l2_penalty: 1.0
+        old_pre_dev_mean_rps: 0.1997
+        old_pooled_dev_rps: 0.204366
+        new_l2_penalty: 10.0
+        new_pre_dev_mean_rps: 0.199445
+        new_pooled_dev_rps: 0.204151
+      rect_3:
+        old_l2_penalty: 1.0
+        old_pre_dev_mean_rps: 0.196147
+        old_pooled_dev_rps: 0.200777
+        new_l2_penalty: 10.0
+        new_pre_dev_mean_rps: 0.1959
+        new_pooled_dev_rps: 0.201096
+      rect_5:
+        old_l2_penalty: 1.0
+        old_pre_dev_mean_rps: 0.197195
+        old_pooled_dev_rps: 0.200333
+        new_l2_penalty: 10.0
+        new_pre_dev_mean_rps: 0.197014
+        new_pooled_dev_rps: 0.200338
+      rect_10:
+        old_l2_penalty: 1.0
+        old_pre_dev_mean_rps: 0.199286
+        old_pooled_dev_rps: 0.202307
+        new_l2_penalty: 10.0
+        new_pre_dev_mean_rps: 0.199048
+        new_pooled_dev_rps: 0.202032
+      exp_h0.5:
+        old_l2_penalty: 0.03
+        old_pre_dev_mean_rps: 0.195223
+        old_pooled_dev_rps: 0.200841
+        new_l2_penalty: 0.3
+        new_pre_dev_mean_rps: 0.19545
+        new_pooled_dev_rps: 0.200983
+      exp_h1:
+        old_l2_penalty: 1.0
+        old_pre_dev_mean_rps: 0.195091
+        old_pooled_dev_rps: 0.200005
+        new_l2_penalty: 1.0
+        new_pre_dev_mean_rps: 0.195091
+        new_pooled_dev_rps: 0.200005
+      exp_h2:
+        old_l2_penalty: 1.0
+        old_pre_dev_mean_rps: 0.196358
+        old_pooled_dev_rps: 0.200036
+        new_l2_penalty: 3.0
+        new_pre_dev_mean_rps: 0.196148
+        new_pooled_dev_rps: 0.200039
+      exp_h4:
+        old_l2_penalty: 1.0
+        old_pre_dev_mean_rps: 0.19772
+        old_pooled_dev_rps: 0.201174
+        new_l2_penalty: 10.0
+        new_pre_dev_mean_rps: 0.197413
+        new_pooled_dev_rps: 0.201161
+    new_grid:
+    - 0.3
+    - 1.0
+    - 3.0
+    - 10.0
+    new_chosen_kernel: exp_h1
+    new_chosen_pooled_dev_rps: 0.200005
+    chosen_kernel_changed: false
 logistic_regression:
   C: 0.001
   tuned_on_seasons:

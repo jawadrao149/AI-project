@@ -432,5 +432,22 @@ def get_team_appearances(
 
 if __name__ == "__main__":
     df = ingest_all_matches()
+    core_cols = [
+        "match_id",
+        "season",
+        "Date",
+        "HomeTeam",
+        "AwayTeam",
+        "FTHG",
+        "FTAG",
+        "FTR",
+        "HS",
+        "AS",
+        "HST",
+        "AST",
+    ]
+    odds_cols = ["match_id"] + [c for c in df.columns if c not in core_cols]
+    df[core_cols].to_parquet("data/interim/matches_core.parquet", engine="pyarrow", index=False)
+    df[odds_cols].to_parquet("data/interim/odds.parquet", engine="pyarrow", index=False)
     print(f"Successfully processed {len(df)} matches across {df['season'].nunique()} seasons.")
     print("Columns:", len(df.columns))

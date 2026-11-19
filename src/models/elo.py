@@ -212,20 +212,26 @@ class EloModel(MatchModel):
 
         has_ftr = "FTR" in work.columns
         has_goals = ("FTHG" in work.columns) and ("FTAG" in work.columns)
+        frozen_transition_done = False
 
         for g_idx, (_, grp) in enumerate(date_groups):
-            # Check for season transition at the start of this date group
+            # Check for season transition at the start of this date group.
+            # When update_ratings is False (frozen Elo), at most one transition out of the
+            # cutoff training season is applied; no further season regression is applied
+            # across later future seasons (c+2, c+3, ...).
             grp_season = str(grp["season"].iloc[0]) if "season" in grp.columns else current_season
             if current_season is not None and grp_season != current_season:
-                if ratings:
-                    ratings = self._regress_ratings(
-                        ratings, self.season_regression, self.initial_rating
-                    )
-                    fallback_rating = self._compute_fallback_from_ratings(
-                        ratings, current_season_teams, self.initial_rating
-                    )
+                if update_ratings or not frozen_transition_done:
+                    if ratings:
+                        ratings = self._regress_ratings(
+                            ratings, self.season_regression, self.initial_rating
+                        )
+                        fallback_rating = self._compute_fallback_from_ratings(
+                            ratings, current_season_teams, self.initial_rating
+                        )
+                    frozen_transition_done = True
+                    current_season_teams = set()
                 current_season = grp_season
-                current_season_teams = set()
             elif current_season is None:
                 current_season = grp_season
 
