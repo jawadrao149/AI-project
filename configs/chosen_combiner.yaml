@@ -1,0 +1,40 @@
+ladder_rule_source: configs/ladder_rule.yaml
+selection_seasons:
+- 2013/14
+- 2014/15
+- 2015/16
+- 2016/17
+- 2017/18
+chosen_headline_combiner: simple_average
+chosen_pooled_dev_rps: 0.196983
+pooled_dev_rps_all_combiners:
+  simple_average: 0.196983
+  weighted_vote: 0.196898
+  stack: 0.197131
+steps:
+- step: 1
+  candidate: weighted_vote
+  compared_against: simple_average
+  candidate_pooled_dev_rps: 0.196898
+  reference_pooled_dev_rps: 0.196983
+  mean_rps_diff: -8.4e-05
+  ci_95_lower: -0.000338
+  ci_95_upper: 0.00015
+  ci_strictly_below_zero: false
+  switched: false
+  headline_after_step: simple_average
+- step: 2
+  candidate: stack
+  compared_against: simple_average
+  candidate_pooled_dev_rps: 0.197131
+  reference_pooled_dev_rps: 0.196983
+  mean_rps_diff: 0.000149
+  ci_95_lower: -0.000643
+  ci_95_upper: 0.000929
+  ci_strictly_below_zero: false
+  switched: false
+  headline_after_step: simple_average
+reason: 'Retained starting headline ''simple_average'' (pooled dev RPS 0.196983):
+  neither ''weighted_vote'' (diff -0.00008, 95% CI [-0.00034, +0.00015]) nor ''stack''
+  (diff +0.00015, 95% CI [-0.00064, +0.00093]) had a 95% paired bootstrap confidence
+  interval strictly below zero.'
