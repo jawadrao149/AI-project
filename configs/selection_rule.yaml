@@ -1,0 +1,47 @@
+# Pre-registered kernel selection rule for Phase 5a recency experiment.
+# Committed prior to running any kernel tuning or development experiments.
+
+rule_in_words: >-
+  For each model in [dixon_coles, logistic_regression, random_forest, lightgbm],
+  evaluate all 8 candidate sample-weight kernels on the 1,900 development matches
+  across development seasons 2013/14 to 2017/18. A non-default kernel is chosen
+  for a model only if the paired match-level bootstrap 95% confidence interval of
+  (kernel per-match RPS minus full_uniform per-match RPS) on the 1,900 development
+  matches lies entirely below zero (ci_upper < 0.0). Among all candidate kernels
+  that satisfy ci_upper < 0.0, select the kernel with the lowest pooled development
+  RPS. If no candidate kernel satisfies ci_upper < 0.0, the model retains the
+  default kernel full_uniform. Selection uses development seasons (2013/14 to 2017/18)
+  exclusively; FINAL_TEST_SEASONS (2018/19 to 2025/26) are never used for selection.
+
+parameters:
+  default_kernel: full_uniform
+  candidate_kernels:
+    - full_uniform
+    - rect_3
+    - rect_5
+    - rect_10
+    - exp_h0.5
+    - exp_h1
+    - exp_h2
+    - exp_h4
+  eligible_models:
+    - dixon_coles
+    - logistic_regression
+    - random_forest
+    - lightgbm
+  excluded_models:
+    elo: "Elo has no sample-weight kernel (tuned via K-factor; uses kernel label 'none')."
+  selection_seasons:
+    - "2013/14"
+    - "2014/15"
+    - "2015/16"
+    - "2016/17"
+    - "2017/18"
+  n_selection_matches: 1900
+  primary_metric: rps
+  bootstrap_resamples: 2000
+  confidence_level: 0.95
+  seed_config: configs/seed.yaml
+  significance_condition: "ci_upper < 0.0"
+  tie_breaker: "lowest_pooled_dev_rps"
+  fallback_kernel: full_uniform
