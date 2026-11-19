@@ -34,8 +34,102 @@ elo:
     - 0.2
     - 0.3
 dixon_coles:
-  l2_penalty: 0.1
+  l2_penalty: 1.0
   max_goals: 10
+  tuned_on_seasons:
+  - 2008/09
+  - 2009/10
+  - 2010/11
+  - 2011/12
+  - 2012/13
+  grid_search_space:
+    l2_penalty:
+    - 0.03
+    - 0.1
+    - 0.3
+    - 1.0
+  tuning_seconds: 3.132
+  by_kernel:
+    full_uniform:
+      l2_penalty: 1.0
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.1997
+      best_pre_dev_season_rps:
+        2008/09: 0.193573
+        2009/10: 0.190596
+        2010/11: 0.204053
+        2011/12: 0.215426
+        2012/13: 0.194853
+    rect_3:
+      l2_penalty: 1.0
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.196147
+      best_pre_dev_season_rps:
+        2008/09: 0.191693
+        2009/10: 0.188873
+        2010/11: 0.204521
+        2011/12: 0.207776
+        2012/13: 0.18787
+    rect_5:
+      l2_penalty: 1.0
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.197195
+      best_pre_dev_season_rps:
+        2008/09: 0.193079
+        2009/10: 0.188034
+        2010/11: 0.204189
+        2011/12: 0.213176
+        2012/13: 0.187498
+    rect_10:
+      l2_penalty: 1.0
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.199286
+      best_pre_dev_season_rps:
+        2008/09: 0.193573
+        2009/10: 0.190596
+        2010/11: 0.204053
+        2011/12: 0.214823
+        2012/13: 0.193383
+    exp_h0.5:
+      l2_penalty: 0.03
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.195223
+      best_pre_dev_season_rps:
+        2008/09: 0.191571
+        2009/10: 0.188329
+        2010/11: 0.203161
+        2011/12: 0.204176
+        2012/13: 0.188875
+    exp_h1:
+      l2_penalty: 1.0
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.195091
+      best_pre_dev_season_rps:
+        2008/09: 0.191344
+        2009/10: 0.187738
+        2010/11: 0.201955
+        2011/12: 0.20654
+        2012/13: 0.187881
+    exp_h2:
+      l2_penalty: 1.0
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.196358
+      best_pre_dev_season_rps:
+        2008/09: 0.191959
+        2009/10: 0.188387
+        2010/11: 0.2025
+        2011/12: 0.210625
+        2012/13: 0.18832
+    exp_h4:
+      l2_penalty: 1.0
+      max_goals: 10
+      best_pre_dev_mean_rps: 0.19772
+      best_pre_dev_season_rps:
+        2008/09: 0.192635
+        2009/10: 0.189306
+        2010/11: 0.203075
+        2011/12: 0.213031
+        2012/13: 0.190554
 logistic_regression:
   C: 0.001
   tuned_on_seasons:
@@ -95,7 +189,80 @@ logistic_regression:
       2010/11: 0.201617
       2011/12: 0.207757
       2012/13: 0.193891
-  tuning_seconds: 1.016
+  tuning_seconds: 1.441
+  by_kernel:
+    full_uniform:
+      C: 0.001
+      best_pre_dev_mean_rps: 0.196687
+      best_pre_dev_season_rps:
+        2008/09: 0.193602
+        2009/10: 0.18863
+        2010/11: 0.201219
+        2011/12: 0.205185
+        2012/13: 0.194798
+    rect_3:
+      C: 0.003
+      best_pre_dev_mean_rps: 0.197187
+      best_pre_dev_season_rps:
+        2008/09: 0.193773
+        2009/10: 0.187534
+        2010/11: 0.202223
+        2011/12: 0.206383
+        2012/13: 0.196022
+    rect_5:
+      C: 0.001
+      best_pre_dev_mean_rps: 0.197009
+      best_pre_dev_season_rps:
+        2008/09: 0.193693
+        2009/10: 0.188538
+        2010/11: 0.201264
+        2011/12: 0.205292
+        2012/13: 0.196259
+    rect_10:
+      C: 0.001
+      best_pre_dev_mean_rps: 0.196657
+      best_pre_dev_season_rps:
+        2008/09: 0.193602
+        2009/10: 0.18863
+        2010/11: 0.201219
+        2011/12: 0.204823
+        2012/13: 0.195012
+    exp_h0.5:
+      C: 0.003
+      best_pre_dev_mean_rps: 0.198377
+      best_pre_dev_season_rps:
+        2008/09: 0.19453
+        2009/10: 0.188804
+        2010/11: 0.200545
+        2011/12: 0.210168
+        2012/13: 0.19784
+    exp_h1:
+      C: 0.003
+      best_pre_dev_mean_rps: 0.197541
+      best_pre_dev_season_rps:
+        2008/09: 0.194108
+        2009/10: 0.188676
+        2010/11: 0.201019
+        2011/12: 0.207603
+        2012/13: 0.196301
+    exp_h2:
+      C: 0.003
+      best_pre_dev_mean_rps: 0.197098
+      best_pre_dev_season_rps:
+        2008/09: 0.193901
+        2009/10: 0.188611
+        2010/11: 0.201276
+        2011/12: 0.206231
+        2012/13: 0.19547
+    exp_h4:
+      C: 0.001
+      best_pre_dev_mean_rps: 0.196766
+      best_pre_dev_season_rps:
+        2008/09: 0.193763
+        2009/10: 0.188277
+        2010/11: 0.201037
+        2011/12: 0.205266
+        2012/13: 0.195489
 random_forest:
   n_estimators: 500
   max_depth: 8
@@ -117,16 +284,113 @@ random_forest:
     2012/13: 0.192642
   grid_search_space:
     max_depth:
+    - 6
     - 8
     - 10
-    - 12
     min_samples_leaf:
+    - 20
     - 40
     - 80
-    - 160
     max_features:
     - sqrt
-  tuning_seconds: 31.263
+  tuning_seconds: 143.882
+  by_kernel:
+    full_uniform:
+      n_estimators: 500
+      max_depth: 8
+      min_samples_leaf: 40
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.196247
+      best_pre_dev_season_rps:
+        2008/09: 0.192084
+        2009/10: 0.187112
+        2010/11: 0.204185
+        2011/12: 0.205212
+        2012/13: 0.192642
+    rect_3:
+      n_estimators: 500
+      max_depth: 6
+      min_samples_leaf: 40
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.197148
+      best_pre_dev_season_rps:
+        2008/09: 0.192445
+        2009/10: 0.187334
+        2010/11: 0.204952
+        2011/12: 0.207062
+        2012/13: 0.193945
+    rect_5:
+      n_estimators: 500
+      max_depth: 10
+      min_samples_leaf: 40
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.196345
+      best_pre_dev_season_rps:
+        2008/09: 0.191948
+        2009/10: 0.187456
+        2010/11: 0.203892
+        2011/12: 0.205866
+        2012/13: 0.192565
+    rect_10:
+      n_estimators: 500
+      max_depth: 8
+      min_samples_leaf: 40
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.196188
+      best_pre_dev_season_rps:
+        2008/09: 0.192084
+        2009/10: 0.187112
+        2010/11: 0.204185
+        2011/12: 0.205099
+        2012/13: 0.192461
+    exp_h0.5:
+      n_estimators: 500
+      max_depth: 8
+      min_samples_leaf: 80
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.199015
+      best_pre_dev_season_rps:
+        2008/09: 0.193134
+        2009/10: 0.189802
+        2010/11: 0.203541
+        2011/12: 0.209708
+        2012/13: 0.198891
+    exp_h1:
+      n_estimators: 500
+      max_depth: 6
+      min_samples_leaf: 80
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.197656
+      best_pre_dev_season_rps:
+        2008/09: 0.1925
+        2009/10: 0.188531
+        2010/11: 0.204923
+        2011/12: 0.20704
+        2012/13: 0.195285
+    exp_h2:
+      n_estimators: 500
+      max_depth: 8
+      min_samples_leaf: 80
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.196616
+      best_pre_dev_season_rps:
+        2008/09: 0.192466
+        2009/10: 0.187435
+        2010/11: 0.204493
+        2011/12: 0.205801
+        2012/13: 0.192886
+    exp_h4:
+      n_estimators: 500
+      max_depth: 10
+      min_samples_leaf: 80
+      max_features: sqrt
+      best_pre_dev_mean_rps: 0.19643
+      best_pre_dev_season_rps:
+        2008/09: 0.192141
+        2009/10: 0.187423
+        2010/11: 0.20461
+        2011/12: 0.205311
+        2012/13: 0.192666
 lightgbm:
   num_leaves: 4
   min_data_in_leaf: 20
@@ -161,4 +425,118 @@ lightgbm:
     lambda_l2:
     - 1.0
     - 10.0
-  tuning_seconds: 143.437
+  tuning_seconds: 188.421
+  by_kernel:
+    full_uniform:
+      num_leaves: 4
+      min_data_in_leaf: 20
+      feature_fraction: 0.5
+      lambda_l2: 10.0
+      best_pre_dev_mean_rps: 0.19756
+      best_pre_dev_season_rps:
+        2008/09: 0.194963
+        2009/10: 0.188156
+        2010/11: 0.203775
+        2011/12: 0.206434
+        2012/13: 0.194472
+    rect_3:
+      num_leaves: 4
+      min_data_in_leaf: 100
+      feature_fraction: 0.5
+      lambda_l2: 1.0
+      best_pre_dev_mean_rps: 0.199166
+      best_pre_dev_season_rps:
+        2008/09: 0.196994
+        2009/10: 0.188884
+        2010/11: 0.204701
+        2011/12: 0.210876
+        2012/13: 0.194374
+    rect_5:
+      num_leaves: 4
+      min_data_in_leaf: 20
+      feature_fraction: 0.5
+      lambda_l2: 10.0
+      best_pre_dev_mean_rps: 0.197576
+      best_pre_dev_season_rps:
+        2008/09: 0.194963
+        2009/10: 0.1875
+        2010/11: 0.203533
+        2011/12: 0.209481
+        2012/13: 0.192403
+    rect_10:
+      num_leaves: 4
+      min_data_in_leaf: 50
+      feature_fraction: 0.8
+      lambda_l2: 10.0
+      best_pre_dev_mean_rps: 0.197218
+      best_pre_dev_season_rps:
+        2008/09: 0.194508
+        2009/10: 0.188022
+        2010/11: 0.204636
+        2011/12: 0.204953
+        2012/13: 0.193972
+    exp_h0.5:
+      num_leaves: 4
+      min_data_in_leaf: 20
+      feature_fraction: 0.5
+      lambda_l2: 1.0
+      best_pre_dev_mean_rps: 0.201013
+      best_pre_dev_season_rps:
+        2008/09: 0.197592
+        2009/10: 0.191057
+        2010/11: 0.203795
+        2011/12: 0.214491
+        2012/13: 0.19813
+    exp_h1:
+      num_leaves: 4
+      min_data_in_leaf: 20
+      feature_fraction: 0.5
+      lambda_l2: 1.0
+      best_pre_dev_mean_rps: 0.199232
+      best_pre_dev_season_rps:
+        2008/09: 0.196398
+        2009/10: 0.188332
+        2010/11: 0.205672
+        2011/12: 0.210289
+        2012/13: 0.195466
+    exp_h2:
+      num_leaves: 4
+      min_data_in_leaf: 50
+      feature_fraction: 0.5
+      lambda_l2: 1.0
+      best_pre_dev_mean_rps: 0.198146
+      best_pre_dev_season_rps:
+        2008/09: 0.195363
+        2009/10: 0.189128
+        2010/11: 0.204237
+        2011/12: 0.208183
+        2012/13: 0.193818
+    exp_h4:
+      num_leaves: 4
+      min_data_in_leaf: 20
+      feature_fraction: 0.5
+      lambda_l2: 1.0
+      best_pre_dev_mean_rps: 0.197799
+      best_pre_dev_season_rps:
+        2008/09: 0.195478
+        2009/10: 0.188789
+        2010/11: 0.203557
+        2011/12: 0.207743
+        2012/13: 0.193428
+kernel_tuning_notes:
+  tuned_on_seasons:
+  - 2008/09
+  - 2009/10
+  - 2010/11
+  - 2011/12
+  - 2012/13
+  selection_metric: rps
+  partial_windows_in_pre_dev:
+    rect_10:
+      2008/09:
+        available_prior_seasons: 8
+        requested_window_seasons: 10
+      2009/10:
+        available_prior_seasons: 9
+        requested_window_seasons: 10
+  elo_note: Elo has no sample weights and is not part of the kernel grid.
