@@ -50,6 +50,9 @@ python -m src.experiments.run_phase5b
 
 # Phase 6a: Generate 2008/09–2017/18 walk-forward base predictions and evaluate the combiner ladder (simple_average, weighted_vote, stack)
 python -m src.experiments.run_phase6a
+
+# Phase 6b: Evaluate post-hoc temperature scaling calibration and confidence/disagreement measures on development seasons
+python -m src.experiments.run_phase6b
 ```
 
 ## Running Tests

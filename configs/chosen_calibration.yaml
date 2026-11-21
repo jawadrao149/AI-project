@@ -1,0 +1,81 @@
+calibration_rule_source: configs/calibration_rule.yaml
+selection_seasons:
+- 2013/14
+- 2014/15
+- 2015/16
+- 2016/17
+- 2017/18
+selection_metric: log_loss
+adopted_temperature_scaling: false
+chosen_calibration: uncalibrated
+chosen_headline_model: ensemble
+chosen_headline_kernel: simple_average
+chosen_pooled_dev_log_loss: 0.970394
+comparison:
+  uncalibrated_pooled_dev_log_loss: 0.970394
+  calibrated_pooled_dev_log_loss: 0.970991
+  mean_log_loss_diff_cal_minus_uncal: 0.000597
+  ci_95_lower: -7.0e-06
+  ci_95_upper: 0.001185
+  ci_strictly_below_zero: false
+reason: 'Retained uncalibrated headline ''simple_average'' (pooled dev log loss 0.970394
+  vs temperature-scaled 0.970991): paired bootstrap 95% CI [-0.000007, +0.001185]
+  of (calibrated minus uncalibrated log loss, mean diff +0.000597) does not lie strictly
+  below zero.'
+fitted_temperatures_by_season:
+- target_season: 2011/12
+  meta_seasons_range: "2010/11\u20132010/11"
+  n_meta_seasons: 1
+  n_meta_matches: 380
+  temperature: 1.14876
+  log_temperature: 0.138683
+  meta_train_log_loss_uncalibrated: 1.011447
+  meta_train_log_loss_calibrated: 1.009705
+- target_season: 2012/13
+  meta_seasons_range: "2010/11\u20132011/12"
+  n_meta_seasons: 2
+  n_meta_matches: 760
+  temperature: 1.07762
+  log_temperature: 0.074755
+  meta_train_log_loss_uncalibrated: 1.001024
+  meta_train_log_loss_calibrated: 1.000503
+- target_season: 2013/14
+  meta_seasons_range: "2010/11\u20132012/13"
+  n_meta_seasons: 3
+  n_meta_matches: 1140
+  temperature: 1.021886
+  log_temperature: 0.02165
+  meta_train_log_loss_uncalibrated: 0.992028
+  meta_train_log_loss_calibrated: 0.991983
+- target_season: 2014/15
+  meta_seasons_range: "2010/11\u20132013/14"
+  n_meta_seasons: 4
+  n_meta_matches: 1520
+  temperature: 0.963581
+  log_temperature: -0.037099
+  meta_train_log_loss_uncalibrated: 0.978948
+  meta_train_log_loss_calibrated: 0.97881
+- target_season: 2015/16
+  meta_seasons_range: "2010/11\u20132014/15"
+  n_meta_seasons: 5
+  n_meta_matches: 1900
+  temperature: 0.980218
+  log_temperature: -0.01998
+  meta_train_log_loss_uncalibrated: 0.980329
+  meta_train_log_loss_calibrated: 0.980288
+- target_season: 2016/17
+  meta_seasons_range: "2010/11\u20132015/16"
+  n_meta_seasons: 6
+  n_meta_matches: 2280
+  temperature: 1.013039
+  log_temperature: 0.012955
+  meta_train_log_loss_uncalibrated: 0.989655
+  meta_train_log_loss_calibrated: 0.989639
+- target_season: 2017/18
+  meta_seasons_range: "2010/11\u20132016/17"
+  n_meta_seasons: 7
+  n_meta_matches: 2660
+  temperature: 0.962021
+  log_temperature: -0.038719
+  meta_train_log_loss_uncalibrated: 0.981274
+  meta_train_log_loss_calibrated: 0.981125
