@@ -5,7 +5,7 @@
 - **Pre-Registered Calibration Rule Outcome (`configs/calibration_rule.yaml` -> `configs/chosen_calibration.yaml`):** Decision = **`uncalibrated`** (headline kernel remains **`simple_average`**). Retained uncalibrated headline 'simple_average' (pooled dev log loss 0.970394 vs temperature-scaled 0.970991): paired bootstrap 95% CI [-0.000007, +0.001185] of (calibrated minus uncalibrated log loss, mean diff +0.000597) does not lie strictly below zero.
 - **Fitted Temperature $T$ Across Development Seasons:** Range **`0.9620` to `1.0219`** (mean **`0.9881`**), indicating that the uncalibrated equal-weight ensemble (`simple_average`) is already tightly calibrated near $T = 1.0$.
 - **Generated Figures:** `reports/figures/reliability_H.png`, `reports/figures/reliability_D.png`, `reports/figures/reliability_A.png`, and `reports/figures/accuracy_coverage.png`.
-- **Total Experiment Runtime:** **7.68s**.
+- **Total Experiment Runtime:** **6.20s**.
 
 ---
 
@@ -52,6 +52,26 @@ For each class $c \in \{H, D, A\}$, the 1,900 development matches are partitione
 | **Headline Ensemble Uncalibrated (`simple_average`)** | `0.0282` | `0.0112` | `0.0345` | **`0.0247`** | `0.00096` | `0.00019` | `0.00219` | **`0.00334`** |
 | **Headline Ensemble Temp-Scaled (`simple_average_temp`)** | `0.0235` | `0.0226` | `0.0343` | **`0.0268`** | `0.00074` | `0.00069` | `0.00228` | **`0.00371`** |
 | **Bet365 Implied Benchmark (`market`)** | `0.0190` | `0.0292` | `0.0266` | **`0.0249`** | `0.00055` | `0.00114` | `0.00100` | **`0.00269`** |
+
+### 2.1b ECE Noise Floor Under Perfect Calibration (2,000 Simulated Outcome Sets per Method)
+Because finite-sample 10-bin empirical frequencies exhibit binomial sampling noise even when a forecaster is perfectly calibrated, we simulate `2,000` synthetic outcome sets of $N = 1,900$ matches drawn directly from each method's own predicted probabilities (`seed = 42`) and compute the per-class and 3-class mean ECE for each simulation:
+
+| Method | Class / Metric | Observed ECE | Perfect-Calibration Sim Mean ECE | Perfect-Calibration 95% Range (`[2.5%, 97.5%]`) | 95% Range Width | Observed Inside 95% Range? |
+|---|---|---|---|---|---|---|
+| **Headline Ensemble Uncalibrated (`simple_average`)** | Home Win ($H$) | **`0.0282`** | `0.0270` | `[0.0154, 0.0401]` | `0.0246` | **Yes (Inside Noise Floor)** |
+| **Headline Ensemble Uncalibrated (`simple_average`)** | Draw ($D$) | **`0.0112`** | `0.0248` | `[0.0142, 0.0369]` | `0.0227` | No (Below 95% Range) |
+| **Headline Ensemble Uncalibrated (`simple_average`)** | Away Win ($A$) | **`0.0345`** | `0.0244` | `[0.0139, 0.0373]` | `0.0234` | **Yes (Inside Noise Floor)** |
+| **Headline Ensemble Uncalibrated (`simple_average`)** | **Mean 3-Class ECE** | **`0.0247`** | `0.0254` | `[0.0184, 0.0335]` | `0.0151` | **Yes (Inside Noise Floor)** |
+| **Headline Ensemble Temp-Scaled (`simple_average_temp`)** | Home Win ($H$) | **`0.0235`** | `0.0267` | `[0.0151, 0.0397]` | `0.0246` | **Yes (Inside Noise Floor)** |
+| **Headline Ensemble Temp-Scaled (`simple_average_temp`)** | Draw ($D$) | **`0.0226`** | `0.0248` | `[0.0142, 0.0372]` | `0.0230` | **Yes (Inside Noise Floor)** |
+| **Headline Ensemble Temp-Scaled (`simple_average_temp`)** | Away Win ($A$) | **`0.0343`** | `0.0242` | `[0.0139, 0.0365]` | `0.0226` | **Yes (Inside Noise Floor)** |
+| **Headline Ensemble Temp-Scaled (`simple_average_temp`)** | **Mean 3-Class ECE** | **`0.0268`** | `0.0253` | `[0.0179, 0.0332]` | `0.0153` | **Yes (Inside Noise Floor)** |
+| **Bet365 Implied Benchmark (`market`)** | Home Win ($H$) | **`0.0190`** | `0.0263` | `[0.0149, 0.0393]` | `0.0244` | **Yes (Inside Noise Floor)** |
+| **Bet365 Implied Benchmark (`market`)** | Draw ($D$) | **`0.0292`** | `0.0248` | `[0.0139, 0.0377]` | `0.0238` | **Yes (Inside Noise Floor)** |
+| **Bet365 Implied Benchmark (`market`)** | Away Win ($A$) | **`0.0266`** | `0.0243` | `[0.0138, 0.0367]` | `0.0229` | **Yes (Inside Noise Floor)** |
+| **Bet365 Implied Benchmark (`market`)** | **Mean 3-Class ECE** | **`0.0249`** | `0.0251` | `[0.0179, 0.0331]` | `0.0152` | **Yes (Inside Noise Floor)** |
+
+- **Noise-Floor Interpretation:** Under perfect calibration on $N = 1,900$ matches (190 matches/bin), the expected 3-class mean ECE is **`0.0254`** (95% range **`[0.0184, 0.0335]`**, width **`0.0151`**) for the uncalibrated ensemble, **`0.0253`** (`[0.0179, 0.0332]`, width `0.0153`) for the temperature-scaled ensemble, and **`0.0251`** (`[0.0179, 0.0331]`, width `0.0152`) for Bet365. Observed 3-class mean ECEs (`0.0247` uncalibrated, `0.0268` temperature-scaled, and `0.0249` Bet365) all lie inside their respective 95% perfect-calibration ranges! 11 of 12 cells lie inside (or below) the 95% perfect-calibration upper bound; the only cell(s) outside `[2.5%, 97.5%]` are: `uncalibrated` `D` (observed `0.0112` vs 95% range `[0.0142, 0.0369]`). Because the maximum difference in 3-class mean ECE across all three methods is only **`0.0021`**—well smaller than the 95% perfect-calibration sampling range width (`0.0151`)—**differences in ECE between methods smaller than this noise-floor range are not statistically meaningful**.
 
 ### 2.2 Predicted Draw Probability Distribution (`P(Draw)` Clustering vs Observed Draw Frequency)
 Across the 1,900 development matches, the observed draw frequency is **`0.2426`** (`24.26%`). Because draw probabilities in football cluster tightly between heavy-mismatch fixtures and evenly matched fixtures, the table below reports the full percentile spread of $P(\text{Draw})$:

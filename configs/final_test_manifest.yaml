@@ -1,0 +1,21 @@
+description: Locked SHA-256 manifest of data and configuration files frozen prior
+  to running the Phase 7 final test.
+required_git_tag: final-test-freeze
+n_locked_files: 15
+manifest_sha256: 492fcf319a3db3cabfcad4d22376d4af86561c3c7a0eedabd169965eec3b12a7
+files:
+  configs/base_learners.yaml: 52212d09de9fe7c6a7c0376c09c16f69334c52381bca77a3611569cede65d3a1
+  configs/calibration_rule.yaml: 867bf9e7656f1bf731ec834a775de47c5c1bf52ec0f34eaff023dbff0d3fbaad
+  configs/chosen_calibration.yaml: 1b3bc5b80e7907ed3241438f407a44074142e49bb688e6b7c630a5f173cf2e92
+  configs/chosen_combiner.yaml: d99d33cc8c584a1e6937aac92fe1c4525d4eec4268c7cd7eb3ac9ae3d5aebf31
+  configs/chosen_kernels.yaml: b8048442359cb7353e02182ab41521b3f423139c20f34415106fcf7e950f989d
+  configs/feature_columns.yaml: 879208dab4744b7e8db71c4ac14f1ae2f227183c775e782bd54a6daf0ff01de2
+  configs/final_test_protocol.yaml: 76e692c12eca3624db16f96f8291697cbd7ec3c162f484388cf15cca5c74915b
+  configs/ladder_rule.yaml: fd0eb2ffd400b3859960bf3b4a63c39bdf3d324e73446d64fa261e23f7c4bd62
+  configs/models.yaml: a5810d8eda8df5f1846dafad8bbb20f876a2774dde32640f1d9e49e7942a87f4
+  configs/seed.yaml: 58dc06659744d56c8346dafdbe74820f64f877f13d2aa94245d42d0a0cfcb800
+  configs/selection_rule.yaml: 21e7de1205c09acc76d6e7c6b6f493983a261418552c1d49b88a2250a0271068
+  configs/team_names.yaml: 2f4ea12a19ba192478c6f29ee76d80785b94dfb6316544e63552bce5987936bf
+  data/interim/matches_core.parquet: fbd57d5af3a2e748e9e513057ab792114147a459299c11cc8222ae5bd27b3c80
+  data/interim/odds.parquet: e4529a296dcc0647ab1f8c2e84d9e149ed61cfbcf8c9aea8fb3812e2188f08c8
+  data/processed/features.parquet: a9d7f7431503651b8306f26787d28a5e1d1dc1d1f452ec142c973c540040b6b4

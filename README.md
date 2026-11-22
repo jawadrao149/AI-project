@@ -53,6 +53,14 @@ python -m src.experiments.run_phase6a
 
 # Phase 6b: Evaluate post-hoc temperature scaling calibration and confidence/disagreement measures on development seasons
 python -m src.experiments.run_phase6b
+
+# Phase 7a: Run final-test pipeline in dry-run mode on development seasons (2013/14–2017/18) and generate dry-run report
+python -m src.experiments.run_final --dry-run
+python -m src.experiments.report_final --dry-run
+
+# Phase 7b (One-Shot Final Test): Run only when HEAD is at tag `final-test-freeze` with clean worktree and intact SHA-256 manifest
+ALLOW_FINAL_TEST=1 python -m src.experiments.run_final
+python -m src.experiments.report_final
 ```
 
 ## Running Tests
