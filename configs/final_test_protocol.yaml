@@ -1,0 +1,209 @@
+# Pre-registered Final Test Protocol for Phase 7 (EPL Match Outcome Prediction).
+# Committed prior to writing any Phase 7a final-test execution or reporting code.
+
+protocol_in_words: >-
+  The final test evaluates the locked modelling pipeline on FINAL_TEST_SEASONS
+  (2018/19 to 2025/26, 8 seasons, 3,040 matches) under a strict chronological
+  walk-forward protocol. For each target test season t, every base model is
+  retrained on all earlier seasons (2000/01 to t-1, including earlier test
+  seasons whose results are known prior to season t) with kernels and
+  hyperparameters frozen exactly as specified in configs/base_learners.yaml,
+  configs/models.yaml, configs/chosen_kernels.yaml, configs/chosen_combiner.yaml,
+  and configs/chosen_calibration.yaml. No hyperparameter, kernel, combiner weight
+  rule, or calibration rule is ever re-tuned. The headline method is the
+  uncalibrated simple_average combiner of the five locked base learners. The
+  primary external benchmark is Bet365 pre-match implied probabilities on all
+  3,040 matches; Pinnacle is the secondary benchmark on 2018/19 to 2024/25
+  (and on the 210 covered matches of 2025/26); market average and closing odds
+  serve as an additional reference from 2019/20 onward. Ranked Probability Score
+  (RPS) is the primary evaluation metric, with log loss, Brier score, accuracy,
+  and macro-F1 reported as secondary metrics. Seven pre-registered confirmatory
+  hypotheses (H1 through H7) are evaluated programmatically via 2,000-resample
+  match-level paired bootstrap 95% confidence intervals using seed 42 from
+  configs/seed.yaml. The final test executes once from a clean git tree at tag
+  final-test-freeze after verifying SHA-256 file hashes against
+  configs/final_test_manifest.yaml. If a bug is discovered after execution, it
+  must be documented, fixed, re-run with --rerun-after-bug, and both the original
+  and corrected results must be published side by side in reports/final_report.md.
+
+execution_guards:
+  required_env_var: "ALLOW_FINAL_TEST=1"
+  required_git_tag: "final-test-freeze"
+  require_clean_git_worktree: true
+  manifest_path: "configs/final_test_manifest.yaml"
+  refuse_if_final_outputs_exist: true
+  rerun_override_flag: "--rerun-after-bug"
+  bug_recovery_rule: >-
+    The final run executes once. If a bug is found afterwards, it is documented,
+    fixed, the run is repeated with --rerun-after-bug, and BOTH results are
+    published in the final report.
+
+splits_and_protocol:
+  final_test_seasons:
+    - "2018/19"
+    - "2019/20"
+    - "2020/21"
+    - "2021/22"
+    - "2022/23"
+    - "2023/24"
+    - "2024/25"
+    - "2025/26"
+  n_final_test_matches: 3040
+  final_decay_cutoff_season: "2017/18"
+  final_decay_horizons: [1, 2, 3, 4, 5, 6, 7, 8]
+  dryrun_seasons:
+    - "2013/14"
+    - "2014/15"
+    - "2015/16"
+    - "2016/17"
+    - "2017/18"
+  n_dryrun_matches: 1900
+  dryrun_decay_cutoff_season: "2012/13"
+  dryrun_decay_horizons: [1, 2, 3, 4, 5]
+  meta_training_start_season: "2008/09"
+  calibration_training_start_season: "2010/11"
+
+frozen_configurations:
+  base_learners_config: "configs/base_learners.yaml"
+  models_config: "configs/models.yaml"
+  chosen_kernels_config: "configs/chosen_kernels.yaml"
+  chosen_combiner_config: "configs/chosen_combiner.yaml"
+  chosen_calibration_config: "configs/chosen_calibration.yaml"
+  seed_config: "configs/seed.yaml"
+
+headline_and_benchmarks:
+  headline_model: "ensemble"
+  headline_kernel: "simple_average"
+  headline_calibration: "uncalibrated"
+  primary_benchmark: "Bet365"
+  secondary_benchmark:
+    name: "Pinnacle"
+    complete_seasons: ["2018/19", "2019/20", "2020/21", "2021/22", "2022/23", "2023/24", "2024/25"]
+    partial_season_intersection_note: "2025/26 covers 210 of 380 matches; evaluated on intersection."
+  extra_reference_benchmarks_from_2019_20:
+    - "Market_Avg"
+    - "Market_Avg_Closing"
+    - "Bet365_Closing"
+  primary_metric: "rps"
+  secondary_metrics: ["log_loss", "brier", "accuracy", "macro_f1"]
+  bootstrap_resamples: 2000
+  confidence_level: 0.95
+
+status_decision_rules:
+  negative_direction:
+    predicted_sign: "< 0"
+    supported_if: "ci_95_upper < 0.0"
+    contradicted_if: "ci_95_lower > 0.0"
+    otherwise: "inconclusive"
+  positive_direction:
+    predicted_sign: "> 0"
+    supported_if: "ci_95_lower > 0.0"
+    contradicted_if: "ci_95_upper < 0.0"
+    otherwise: "inconclusive"
+  contains_zero_direction:
+    predicted_sign: "0 inside 95% CI"
+    supported_if: "ci_95_lower <= 0.0 and ci_95_upper >= 0.0"
+    contradicted_if: "ci_95_lower > 0.0 or ci_95_upper < 0.0"
+    otherwise: "inconclusive"
+  not_negative_direction:
+    predicted_sign: "95% CI not entirely < 0 (ci_95_upper >= 0.0)"
+    supported_if: "ci_95_upper >= 0.0"
+    contradicted_if: "ci_95_upper < 0.0"
+    otherwise: "inconclusive"
+
+confirmatory_hypotheses:
+  - id: "H1"
+    name: "Headline simple_average ensemble outperforms best single base learner (Elo) on RPS"
+    metric: "rps"
+    comparison: "ensemble(simple_average) minus elo(none)"
+    direction: "negative"
+    statement: "simple_average RPS is lower than Elo RPS (negative difference)."
+  - id: "H2"
+    name: "Bookmaker benchmark (Bet365) outperforms headline simple_average ensemble on RPS"
+    metric: "rps"
+    comparison: "ensemble(simple_average) minus bet365(market)"
+    direction: "positive"
+    statement: "simple_average RPS is higher than Bet365 RPS (positive difference)."
+  - id: "H3"
+    name: "Exponential recency weighting (exp_h1) improves Dixon-Coles over full_uniform on RPS"
+    metric: "rps"
+    comparison: "dixon_coles(exp_h1) minus dixon_coles(full_uniform)"
+    direction: "negative"
+    statement: "Dixon-Coles with its chosen kernel (exp_h1) has lower RPS than Dixon-Coles with full_uniform (negative difference)."
+  - id: "H4a"
+    parent: "H4"
+    name: "Exponential recency weighting (exp_h1) degrades Logistic Regression vs full_uniform on RPS"
+    metric: "rps"
+    comparison: "logistic_regression(exp_h1) minus logistic_regression(full_uniform)"
+    direction: "positive"
+    statement: "For logistic regression, exp_h1 has higher RPS than full_uniform (positive difference), using each kernel's own tuned hyperparameters from configs/models.yaml."
+  - id: "H4b"
+    parent: "H4"
+    name: "Exponential recency weighting (exp_h1) degrades Random Forest vs full_uniform on RPS"
+    metric: "rps"
+    comparison: "random_forest(exp_h1) minus random_forest(full_uniform)"
+    direction: "positive"
+    statement: "For Random Forest, exp_h1 has higher RPS than full_uniform (positive difference), using each kernel's own tuned hyperparameters from configs/models.yaml."
+  - id: "H4c"
+    parent: "H4"
+    name: "Exponential recency weighting (exp_h1) degrades LightGBM vs full_uniform on RPS"
+    metric: "rps"
+    comparison: "lightgbm(exp_h1) minus lightgbm(full_uniform)"
+    direction: "positive"
+    statement: "For LightGBM, exp_h1 has higher RPS than full_uniform (positive difference), using each kernel's own tuned hyperparameters from configs/models.yaml."
+  - id: "H5a"
+    parent: "H5"
+    name: "Frozen Dixon-Coles (full_uniform) decays over multi-season horizons h >= 2 vs retrained walk-forward"
+    metric: "rps"
+    comparison: "mean over horizons h >= 2 of (frozen dixon_coles(full_uniform) RPS minus retrained walk-forward dixon_coles(full_uniform) RPS)"
+    direction: "positive"
+    statement: "For Dixon-Coles with full_uniform, the mean over horizons 2..H of (frozen RPS minus retrained walk-forward RPS on the same matches) is positive."
+  - id: "H5b_lr"
+    parent: "H5"
+    name: "Frozen Logistic Regression (full_uniform) shows no multi-season parameter decay over horizons h >= 2"
+    metric: "rps"
+    comparison: "mean over horizons h >= 2 of (frozen logistic_regression(full_uniform) RPS minus retrained walk-forward logistic_regression(full_uniform) RPS)"
+    direction: "contains_zero"
+    statement: "For logistic regression, the mean over horizons 2..H of (frozen RPS minus retrained walk-forward RPS on the same matches) has a 95% interval that contains zero."
+  - id: "H5b_rf"
+    parent: "H5"
+    name: "Frozen Random Forest (full_uniform) shows no multi-season parameter decay over horizons h >= 2"
+    metric: "rps"
+    comparison: "mean over horizons h >= 2 of (frozen random_forest(full_uniform) RPS minus retrained walk-forward random_forest(full_uniform) RPS)"
+    direction: "contains_zero"
+    statement: "For Random Forest, the mean over horizons 2..H of (frozen RPS minus retrained walk-forward RPS on the same matches) has a 95% interval that contains zero."
+  - id: "H5b_lgbm"
+    parent: "H5"
+    name: "Frozen LightGBM (full_uniform) shows no multi-season parameter decay over horizons h >= 2"
+    metric: "rps"
+    comparison: "mean over horizons h >= 2 of (frozen lightgbm(full_uniform) RPS minus retrained walk-forward lightgbm(full_uniform) RPS)"
+    direction: "contains_zero"
+    statement: "For LightGBM, the mean over horizons 2..H of (frozen RPS minus retrained walk-forward RPS on the same matches) has a 95% interval that contains zero."
+  - id: "H6"
+    name: "Post-hoc temperature scaling does not improve headline ensemble log loss"
+    metric: "log_loss"
+    comparison: "ensemble(simple_average_temp) minus ensemble(simple_average)"
+    direction: "not_negative"
+    statement: "Temperature scaling does not improve log loss: the 95% interval of (temperature-scaled minus uncalibrated) log loss is not entirely below zero, with temperature fitted on ensemble predictions of all earlier seasons from 2010/11."
+  - id: "H7a"
+    parent: "H7"
+    name: "Headline max_prob correlates negatively with per-match RPS"
+    metric: "spearman_rho"
+    comparison: "Spearman(max_prob, per_match_rps) for ensemble(simple_average)"
+    direction: "negative"
+    statement: "Spearman correlation between max_prob and per-match RPS of the headline is negative with a 95% interval entirely below zero."
+  - id: "H7b"
+    parent: "H7"
+    name: "Base-learner disagreement adds no linear information beyond max_prob in OLS for per-match RPS"
+    metric: "ols_beta_disagreement"
+    comparison: "OLS slope on standardised disagreement controlling for standardised max_prob"
+    direction: "contains_zero"
+    statement: "In the OLS of per-match RPS on standardised max_prob and standardised disagreement, the disagreement coefficient 95% interval contains zero."
+
+exploratory_analyses:
+  - "Decile reliability tables for H, D, A (with ECE noise floor under perfect calibration), explicitly checking whether away-win probabilities for strong away favourites (Bins 9–10) are under-predicted."
+  - "Secondary combiner ladder comparison: weighted_vote and stack vs simple_average."
+  - "Pinnacle vs Bet365 benchmark comparison (complete seasons 2018/19–2024/25, plus 2025/26 210-match intersection)."
+  - "Market average pre-match and closing odds (Avg*, AvgC*, B365C*) reference comparison on 2019/20 onward."
+  - "Per-season performance breakdown across all base learners, combiners, and benchmarks."
+  - "Separate drift-stress analysis of COVID-interrupted 2019/20 and behind-closed-doors 2020/21 seasons."
