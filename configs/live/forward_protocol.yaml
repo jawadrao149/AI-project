@@ -1,0 +1,105 @@
+# Pre-registered Exploratory Forward-Test Protocol for Phase 8 (Live 2026/27 EPL Predictions).
+# Committed prior to writing any Phase 8 live data fetching, prediction, or scoring code.
+
+protocol_in_words: >-
+  This is an exploratory forward test of the frozen Phase 7 modelling pipeline on
+  upcoming 2026/27 English Premier League matches. It is strictly outside the
+  pre-registered final test (2018/19 to 2025/26). The headline method, the five
+  base learners, their recency kernels, and their hyperparameters are frozen
+  exactly as defined in configs/base_learners.yaml, configs/models.yaml,
+  configs/chosen_kernels.yaml, configs/chosen_combiner.yaml, and
+  configs/chosen_calibration.yaml: the headline is the uncalibrated simple_average
+  combiner over Dixon-Coles (exp_h1, l2_penalty=1.0, max_goals=10), Elo + Ordered
+  Logit (none, K=10.0, home_advantage=0.0, season_regression=0.2), Multinomial
+  Logistic Regression (full_uniform, C=0.001), Random Forest (full_uniform,
+  n_estimators=500, max_depth=8, min_samples_leaf=40, max_features='sqrt'), and
+  LightGBM (full_uniform, num_leaves=4, min_data_in_leaf=20, feature_fraction=0.5,
+  lambda_l2=10.0). No new models, no re-tuning, and no change of kernels,
+  hyperparameters, or combiner weights are permitted before or after any 2026/27
+  result is seen. Predictions for each 7-day batch (batch_date to batch_date + 6
+  days) are generated before kickoff from a clean git worktree with verified
+  SHA-256 manifest hashes, written to data/live/forward_predictions/batch_YYYYMMDD.csv
+  and reports/forward/batch_YYYYMMDD.md, and committed and pushed before the first
+  kickoff of the batch. Bet365 pre-match odds (B365H, B365D, B365A) are captured at
+  generation time from the fixtures file for benchmark comparison only and are
+  never used as model inputs. When match outcomes later become available, played
+  matches in verified batches are scored on Ranked Probability Score (RPS, primary),
+  log loss, Brier score, and accuracy (with Wilson 95% confidence intervals), and
+  compared against Bet365 implied probabilities (from the captured odds only),
+  always-home, and expanding class frequency (using only strictly earlier matches).
+  A batch counts as verified only if the earliest git commit timestamp adding its
+  batch CSV file is strictly earlier than the earliest kickoff timestamp in that
+  batch (using the fixture Time column in UTC if present, otherwise 00:00:00 UTC of
+  the match Date, requiring generation and commit at least the day before). Because
+  the live forward sample is small, this forward test is exploratory and no
+  confirmatory claim is made; a match-level paired bootstrap 95% confidence interval
+  (seed 42 from configs/seed.yaml) of (headline minus Bet365) RPS is reported only
+  when at least 30 verified matches have been scored.
+
+status_and_scope:
+  phase: "Phase 8"
+  study_type: "exploratory_forward_test"
+  target_season: "2026/27"
+  season_code: "2627"
+  confirmatory_claims_made: false
+  no_model_changes_after_seeing_results: true
+
+frozen_pipeline:
+  headline_combiner: "simple_average"
+  headline_calibration: "uncalibrated"
+  base_learners_config: "configs/base_learners.yaml"
+  models_config: "configs/models.yaml"
+  chosen_kernels_config: "configs/chosen_kernels.yaml"
+  chosen_combiner_config: "configs/chosen_combiner.yaml"
+  chosen_calibration_config: "configs/chosen_calibration.yaml"
+  manifest_config: "configs/final_test_manifest.yaml"
+  seed_config: "configs/seed.yaml"
+  training_rule: >-
+    Each of the five base learners is fitted once on all completed seasons through
+    2025/26 (data/interim/matches_core.parquet) with its chosen kernel (exponential
+    weights computed relative to the first match date of 2026/27) and frozen
+    hyperparameters. Played 2026/27 matches strictly before the batch date enter
+    via sequential date-grouped Elo rating updates and pre-kickoff rolling/EWM
+    feature computation for the ML learners; Dixon-Coles uses its season-start fit.
+
+batch_and_verification_rules:
+  window_days: 7
+  window_definition: "batch_date <= fixture_date <= batch_date + 6 days (inclusive)"
+  predictions_dir: "data/live/forward_predictions"
+  batch_csv_pattern: "data/live/forward_predictions/batch_YYYYMMDD.csv"
+  batch_report_pattern: "reports/forward/batch_YYYYMMDD.md"
+  append_only_no_overwrite: true
+  require_clean_git_worktree_at_prediction: true
+  require_intact_final_test_manifest_at_prediction: true
+  kickoff_timestamp_rule: >-
+    If a valid Time value (HH:MM) is present on a fixture row, kickoff_utc is
+    parsed as YYYY-MM-DDTHH:MM:00Z (UTC). If Time is absent or empty, kickoff_utc
+    defaults to YYYY-MM-DDT00:00:00Z (00:00 UTC of the match Date), meaning the
+    batch must be generated and committed at least the day before the match Date.
+  verification_command: "git log --diff-filter=A --format=%cI -- <batch_file>"
+  verification_criterion: >-
+    A batch is verified if and only if the earliest git commit timestamp adding
+    the batch file (the last line of `git log --diff-filter=A --format=%cI -- <file>`)
+    is strictly earlier than the minimum kickoff_utc across all fixtures in that
+    batch. Unverified batches are listed separately and excluded from main scoring
+    tables.
+
+evaluation_and_benchmarks:
+  primary_metric: "rps"
+  secondary_metrics:
+    - "log_loss"
+    - "brier"
+    - "accuracy"
+  accuracy_interval: "wilson_95"
+  benchmarks:
+    - name: "Bet365"
+      source: "Captured B365H, B365D, B365A in batch_YYYYMMDD.csv at prediction time only (proportional normalisation)"
+    - name: "always_home"
+      source: "Deterministic [1.0, 0.0, 0.0]"
+    - name: "expanding_class_frequency"
+      source: "Empirical [pH, pD, pA] from all matches strictly earlier than the fixture Date"
+  min_matches_for_bootstrap_ci: 30
+  bootstrap_resamples: 2000
+  confidence_level: 0.95
+  small_sample_message: "sample too small for an interval"
+  forward_report_path: "reports/forward_report.md"
