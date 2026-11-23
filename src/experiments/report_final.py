@@ -33,7 +33,12 @@ import yaml
 
 from src.config.splits import DEV_SEASONS, FINAL_TEST_SEASONS, assert_selection_allowed
 from src.evaluation.baselines import predict_expanding_class_frequency
-from src.evaluation.benchmarks import BOOKMAKER_COLUMNS, get_bookmaker_benchmark, load_benchmark_data
+from src.evaluation.benchmarks import (
+    BOOKMAKER_COLUMNS,
+    SEASONS_FROM_2019_20_BOOKMAKERS,
+    get_bookmaker_benchmark,
+    load_benchmark_data,
+)
 from src.evaluation.metrics import (
     brier_score,
     evaluate_predictions,
@@ -45,8 +50,10 @@ from src.experiments.run_final import (
     ALL_TIMELINE_SEASONS,
     CORE_PATH,
     MANIFEST_YAML,
+    ODDS_PATH,
     PROTOCOL_YAML,
     _run_git_cmd,
+    compute_file_sha256,
     verify_final_test_manifest,
 )
 from src.experiments.run_phase6b import (
@@ -64,6 +71,171 @@ from src.models.ensemble import BASE_LEARNER_ORDER, extract_learner_prob_tensor
 
 DRYRUN_REPORT_PATH = Path("reports/final_dryrun_report.md")
 FINAL_REPORT_PATH = Path("reports/final_report.md")
+PREDICTION_HASHES_PATH = Path("reports/final_prediction_hashes.txt")
+
+FINAL_PREDICTION_FILENAMES: tuple[str, ...] = (
+    "final_base.parquet",
+    "final_ladder.parquet",
+    "final_calibrated.parquet",
+    "final_decay.parquet",
+)
+
+
+def get_eligible_benchmark_seasons(
+    bookmaker: str,
+    target_seasons: Sequence[str],
+) -> list[str]:
+    """
+    Return the subset of `target_seasons` for which `bookmaker` is eligible to be requested:
+    - `Market_Avg`, `Market_Avg_Closing`, and `Bet365_Closing` apply from `2019/20` onward
+      only and are never requested for `2018/19` or earlier seasons.
+    - `Betbrain_Avg` applies through `2018/19` only (`<= 2018/19`).
+    - `Bet365` and `Pinnacle` apply to all requested `target_seasons`.
+    """
+    seasons_list = [str(s) for s in target_seasons]
+    if bookmaker in SEASONS_FROM_2019_20_BOOKMAKERS:
+        return [s for s in seasons_list if s >= "2019/20"]
+    if bookmaker == "Betbrain_Avg":
+        return [s for s in seasons_list if s <= "2018/19"]
+    return seasons_list
+
+
+def verify_final_prediction_hashes(
+    hashes_path: str | Path = PREDICTION_HASHES_PATH,
+    predictions_dir: str | Path | None = None,
+    repo_root: str | Path = ".",
+) -> dict[str, Any]:
+    """
+    Read the recorded SHA-256 hashes of `final_base.parquet`, `final_ladder.parquet`,
+    `final_calibrated.parquet`, and `final_decay.parquet` from `hashes_path`
+    (default `reports/final_prediction_hashes.txt`), recompute each file's SHA-256 hash
+    from disk, and return a dictionary detailing per-file and overall equality.
+    """
+    hp = Path(hashes_path)
+    if not hp.exists():
+        raise FileNotFoundError(f"Final prediction hashes file not found: {hp}")
+
+    root = Path(repo_root)
+    pred_dir = Path(predictions_dir) if predictions_dir is not None else None
+
+    recorded_by_name: dict[str, tuple[str, str]] = {}
+    for raw_line in hp.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            raise ValueError(f"Malformed line in {hp}: {raw_line!r}")
+        rec_sha = parts[0].strip().lower()
+        rel_path_str = parts[1].strip()
+        fname = Path(rel_path_str).name
+        recorded_by_name[fname] = (rec_sha, rel_path_str)
+
+    files_report: list[dict[str, Any]] = []
+    all_identical = True
+
+    for fname in FINAL_PREDICTION_FILENAMES:
+        if fname not in recorded_by_name:
+            all_identical = False
+            files_report.append({
+                "filename": fname,
+                "path": fname,
+                "recorded_sha256": "MISSING_IN_HASH_FILE",
+                "recomputed_sha256": "UNVERIFIED",
+                "identical": False,
+            })
+            continue
+
+        rec_sha, rel_path_str = recorded_by_name[fname]
+        target_p = (pred_dir / fname) if pred_dir is not None else (root / rel_path_str)
+        if not target_p.exists():
+            recomp_sha = "FILE_MISSING"
+            is_same = False
+        else:
+            recomp_sha = compute_file_sha256(target_p).lower()
+            is_same = bool(recomp_sha == rec_sha)
+
+        if not is_same:
+            all_identical = False
+
+        files_report.append({
+            "filename": fname,
+            "path": rel_path_str,
+            "recorded_sha256": rec_sha,
+            "recomputed_sha256": recomp_sha,
+            "identical": is_same,
+        })
+
+    return {
+        "hashes_path": str(hp),
+        "all_identical": all_identical,
+        "files": files_report,
+    }
+
+
+def render_deviations_from_protocol_section(
+    hash_verification: dict[str, Any],
+    pinnacle_n_covered: int,
+    pinnacle_n_total: int,
+    pinnacle_by_season: Sequence[dict[str, Any]] | None = None,
+) -> list[str]:
+    """
+    Generate the 'Deviations from protocol' report section from fixed protocol-deviation
+    text plus computed SHA-256 hash comparison and coverage values.
+    """
+    all_identical = bool(hash_verification.get("all_identical", False))
+    files_list: list[dict[str, Any]] = list(hash_verification.get("files", []))
+    n_identical = sum(1 for f in files_list if f.get("identical"))
+    n_files = len(files_list)
+    status_word = "IDENTICAL" if all_identical else "NOT IDENTICAL (MISMATCH DETECTED)"
+
+    lines: list[str] = []
+    lines.append("## 7. Deviations from Protocol")
+    lines.append(
+        "- The report generator (`src/experiments/report_final.py`) originally stopped on partial "
+        "Pinnacle coverage (`get_bookmaker_benchmark` raised `ValueError` on missing Pinnacle odds "
+        f"rows, covering `{pinnacle_n_covered:,} / {pinnacle_n_total:,}` evaluated matches); it was "
+        "fixed after the final predictions were produced so that partial benchmarks are evaluated "
+        "on the intersection of covered matches while Bet365 pre-match remains strict and zero or "
+        "negative odds in any present row remain an error for every benchmark."
+    )
+    lines.append(
+        "- The dry run (`2013/14`–`2017/18`) did not cover partial benchmark coverage because "
+        "Pinnacle has 100% coverage (`380 / 380` matches per season) across all five development seasons."
+    )
+    lines.append(
+        "- The SHA-256 hashes of `final_base.parquet`, `final_ladder.parquet`, "
+        "`final_calibrated.parquet`, and `final_decay.parquet` are read from "
+        f"`{hash_verification.get('hashes_path', 'reports/final_prediction_hashes.txt')}` and "
+        "recomputed at report time. Verification status: the recorded and recomputed SHA-256 "
+        f"hashes across `{n_identical} / {n_files}` final prediction files are **{status_word}** "
+        f"(`all_identical = {all_identical}`)."
+    )
+    lines.append("")
+    lines.append(
+        "| Prediction Artifact | Recorded SHA-256 (`reports/final_prediction_hashes.txt`) | "
+        "Recomputed SHA-256 at Report Time | Identical? |"
+    )
+    lines.append("|---|---|---|---|")
+    for f_info in files_list:
+        ident_str = "**Yes (Identical)**" if f_info["identical"] else "**No (Mismatch)**"
+        lines.append(
+            f"| `{f_info['path']}` | `{f_info['recorded_sha256']}` | "
+            f"`{f_info['recomputed_sha256']}` | {ident_str} |"
+        )
+    if pinnacle_by_season:
+        lines.append("")
+        lines.append(
+            "| Season | Total Matches | Pinnacle Covered Matches | Headline Ensemble RPS (Covered Intersection) | "
+            "Bet365 RPS (Covered Intersection) | Pinnacle RPS (Covered Intersection) |"
+        )
+        lines.append("|---|---|---|---|---|---|")
+        for ps in pinnacle_by_season:
+            lines.append(
+                f"| `{ps['season']}` | {int(ps['n_total'])} | {int(ps['n_covered'])} / {int(ps['n_total'])} | "
+                f"`{ps['ens_rps']:.4f}` | `{ps['b365_rps']:.4f}` | **`{ps['pin_rps']:.4f}`** |"
+            )
+    return lines
 
 
 def evaluate_hypothesis_status(
@@ -131,8 +303,10 @@ def generate_final_report(
     dry_run: bool = True,
     predictions_dir: str | Path = "data/predictions",
     core_path: str | Path = CORE_PATH,
+    odds_path: str | Path = ODDS_PATH,
     protocol_path: str | Path = PROTOCOL_YAML,
     manifest_path: str | Path = MANIFEST_YAML,
+    hashes_path: str | Path = PREDICTION_HASHES_PATH,
     report_path: str | Path | None = None,
     repo_root: str | Path = ".",
 ) -> dict[str, Any]:
@@ -182,11 +356,12 @@ def generate_final_report(
             manifest_sha = str(m_data.get("manifest_sha256", "unverified"))
 
     # Baselines & Bookmaker Benchmarks on target_seasons
+    bench_full_df = load_benchmark_data(odds_path=odds_path, core_path=core_path)
     p_exp = predict_expanding_class_frequency(eval_matches, history_matches_df=matches_core)
-    p_b365 = get_bookmaker_benchmark("Bet365", seasons=target_seasons)[
+    p_b365 = get_bookmaker_benchmark("Bet365", seasons=target_seasons, df=bench_full_df, allow_missing=False)[
         ["season", "match_id", "model", "kernel", "pH", "pD", "pA"]
     ]
-    p_pinnacle_raw = get_bookmaker_benchmark("Pinnacle", seasons=target_seasons)[
+    p_pinnacle_raw = get_bookmaker_benchmark("Pinnacle", seasons=target_seasons, df=bench_full_df, allow_missing=True)[
         ["season", "match_id", "model", "kernel", "pH", "pD", "pA"]
     ]
     # Full-coverage Pinnacle seasons
@@ -534,8 +709,11 @@ def generate_final_report(
     p_b365_pin_inter = pin_inter_matches[["match_id"]].merge(p_b365, on="match_id")[
         ["pH", "pD", "pA"]
     ].to_numpy(dtype=np.float64)
+    headline_ladder_df = ladder_df[
+        (ladder_df["model"] == "ensemble") & (ladder_df["kernel"] == "simple_average")
+    ]
     p_ens_pin_inter = pin_inter_matches[["match_id"]].merge(
-        ladder_df[(ladder_df["model"] == "ensemble") & (ladder_df["kernel"] == "simple_average")],
+        headline_ladder_df,
         on="match_id",
     )[["pH", "pD", "pA"]].to_numpy(dtype=np.float64)
     y_pin_inter = pin_inter_matches["FTR"].to_numpy(dtype=str)
@@ -546,20 +724,78 @@ def generate_final_report(
     ci_b365_minus_pin = paired_bootstrap_ci(rps_b365_inter, rps_pin_inter)
     ci_ens_minus_pin = paired_bootstrap_ci(rps_ens_inter, rps_pin_inter)
 
-    # Exploratory: Market average & closing odds (or Betbrain_Avg on dev dry-run) on intersection of covered matches
-    bench_full_df = load_benchmark_data()
+    pinnacle_by_season: list[dict[str, Any]] = []
+    pin_season_arr = pin_inter_matches["season"].to_numpy(dtype=str)
+    for s in target_seasons:
+        n_tot_s = int((eval_matches["season"] == s).sum())
+        m_pin_s = pin_season_arr == s
+        n_cov_s = int(np.sum(m_pin_s))
+        if n_cov_s > 0:
+            pinnacle_by_season.append({
+                "season": s,
+                "n_total": n_tot_s,
+                "n_covered": n_cov_s,
+                "pin_rps": float(np.mean(rps_pin_inter[m_pin_s])),
+                "b365_rps": float(np.mean(rps_b365_inter[m_pin_s])),
+                "ens_rps": float(np.mean(rps_ens_inter[m_pin_s])),
+            })
+
+    # Complete-seasons Pinnacle subset (e.g. 2018/19 to 2024/25) and partial-seasons subset (e.g. 2025/26)
+    pin_complete_mask = np.isin(pin_season_arr, pin_complete_seasons)
+    pin_partial_seasons = [s for s in target_seasons if s not in pin_complete_seasons and pin_counts_by_s.get(s, 0) > 0]
+    pin_partial_mask = np.isin(pin_season_arr, pin_partial_seasons)
+    pin_complete_summary: dict[str, Any] | None = None
+    if int(np.sum(pin_complete_mask)) > 0:
+        pin_complete_summary = {
+            "seasons": pin_complete_seasons,
+            "n_matches": int(np.sum(pin_complete_mask)),
+            "pin_rps": float(np.mean(rps_pin_inter[pin_complete_mask])),
+            "b365_rps": float(np.mean(rps_b365_inter[pin_complete_mask])),
+            "ens_rps": float(np.mean(rps_ens_inter[pin_complete_mask])),
+            "ci_b365_minus_pin": paired_bootstrap_ci(
+                rps_b365_inter[pin_complete_mask], rps_pin_inter[pin_complete_mask]
+            ),
+            "ci_ens_minus_pin": paired_bootstrap_ci(
+                rps_ens_inter[pin_complete_mask], rps_pin_inter[pin_complete_mask]
+            ),
+        }
+    pin_partial_summary: dict[str, Any] | None = None
+    if int(np.sum(pin_partial_mask)) > 0:
+        n_total_partial = int(eval_matches["season"].isin(pin_partial_seasons).sum())
+        pin_partial_summary = {
+            "seasons": pin_partial_seasons,
+            "n_covered": int(np.sum(pin_partial_mask)),
+            "n_total": n_total_partial,
+            "pin_rps": float(np.mean(rps_pin_inter[pin_partial_mask])),
+            "b365_rps": float(np.mean(rps_b365_inter[pin_partial_mask])),
+            "ens_rps": float(np.mean(rps_ens_inter[pin_partial_mask])),
+            "ci_b365_minus_pin": paired_bootstrap_ci(
+                rps_b365_inter[pin_partial_mask], rps_pin_inter[pin_partial_mask]
+            ),
+            "ci_ens_minus_pin": paired_bootstrap_ci(
+                rps_ens_inter[pin_partial_mask], rps_pin_inter[pin_partial_mask]
+            ),
+        }
+
+    # Exploratory: Market average & closing odds (2019/20 onward only) or Betbrain_Avg (<= 2018/19) on intersection
     extra_bookmakers: list[dict[str, Any]] = []
     for bm_name in ("Market_Avg", "Market_Avg_Closing", "Bet365_Closing", "Betbrain_Avg"):
         if bm_name not in BOOKMAKER_COLUMNS:
             continue
-        bm_preds = get_bookmaker_benchmark(bm_name, seasons=target_seasons, df=bench_full_df)
+        eligible_seasons = get_eligible_benchmark_seasons(bm_name, target_seasons)
+        if not eligible_seasons:
+            continue
+        bm_preds = get_bookmaker_benchmark(
+            bm_name, seasons=eligible_seasons, df=bench_full_df, allow_missing=True
+        )
         if len(bm_preds) == 0:
             continue
         bm_inter = eval_matches[eval_matches["match_id"].isin(set(bm_preds["match_id"]))].copy()
+        n_eligible_total = int(eval_matches["season"].isin(eligible_seasons).sum())
         y_bm = bm_inter["FTR"].to_numpy(dtype=str)
         p_bm = bm_inter[["match_id"]].merge(bm_preds, on="match_id")[["pH", "pD", "pA"]].to_numpy(dtype=np.float64)
         p_ens_bm = bm_inter[["match_id"]].merge(
-            ladder_df[(ladder_df["model"] == "ensemble") & (ladder_df["kernel"] == "simple_average")],
+            headline_ladder_df,
             on="match_id",
         )[["pH", "pD", "pA"]].to_numpy(dtype=np.float64)
         bm_metrics = evaluate_predictions(p_bm, y_bm)
@@ -568,10 +804,20 @@ def generate_final_report(
             ranked_probability_score(p_ens_bm, y_bm, per_match=True),
             ranked_probability_score(p_bm, y_bm, per_match=True),
         )
+        per_season_counts = {
+            s: (
+                int((bm_inter["season"] == s).sum()),
+                int((eval_matches["season"] == s).sum()),
+            )
+            for s in eligible_seasons
+        }
         extra_bookmakers.append({
             "bookmaker": bm_name,
             "n_matches": len(bm_inter),
+            "n_eligible_matches": n_eligible_total,
+            "eligible_seasons": eligible_seasons,
             "seasons_covered": sorted(str(s) for s in bm_inter["season"].unique()),
+            "per_season_counts": per_season_counts,
             "rps": float(bm_metrics["rps"]),
             "log_loss": float(bm_metrics["log_loss"]),
             "brier": float(bm_metrics["brier"]),
@@ -581,6 +827,15 @@ def generate_final_report(
             "ens_minus_bm_ci_low": float(ci_ens_vs_bm[1]),
             "ens_minus_bm_ci_high": float(ci_ens_vs_bm[2]),
         })
+
+    hash_verification: dict[str, Any] | None = None
+    hp = Path(hashes_path)
+    if hp.exists():
+        hash_verification = verify_final_prediction_hashes(
+            hashes_path=hp,
+            predictions_dir=pred_dir if not dry_run else None,
+            repo_root=repo_root,
+        )
 
     out_rep = Path(report_path) if report_path is not None else (DRYRUN_REPORT_PATH if dry_run else FINAL_REPORT_PATH)
     _write_final_markdown_report(
@@ -609,8 +864,12 @@ def generate_final_report(
         ens_inter_rps=float(np.mean(rps_ens_inter)),
         ci_b365_minus_pin=ci_b365_minus_pin,
         ci_ens_minus_pin=ci_ens_minus_pin,
+        pinnacle_by_season=pinnacle_by_season,
+        pin_complete_summary=pin_complete_summary,
+        pin_partial_summary=pin_partial_summary,
         extra_bookmakers=extra_bookmakers,
         eval_matches=eval_matches,
+        hash_verification=hash_verification,
     )
     print(f"Report written to {out_rep}")
 
@@ -620,6 +879,9 @@ def generate_final_report(
         "season_scores": season_scores,
         "hyp_results": hyp_results,
         "decay_summary": decay_summary_df,
+        "pinnacle_by_season": pinnacle_by_season,
+        "extra_bookmakers": extra_bookmakers,
+        "hash_verification": hash_verification,
         "git_commit": git_commit,
         "manifest_sha256": manifest_sha,
     }
@@ -651,8 +913,12 @@ def _write_final_markdown_report(
     ens_inter_rps: float,
     ci_b365_minus_pin: tuple[float, float, float],
     ci_ens_minus_pin: tuple[float, float, float],
+    pinnacle_by_season: list[dict[str, Any]],
+    pin_complete_summary: dict[str, Any] | None,
+    pin_partial_summary: dict[str, Any] | None,
     extra_bookmakers: list[dict[str, Any]],
     eval_matches: pd.DataFrame,
+    hash_verification: dict[str, Any] | None = None,
 ) -> None:
     title_mode = (
         "Phase 7a Final-Test Protocol Dry-Run Report (Development Seasons)"
@@ -904,12 +1170,46 @@ def _write_final_markdown_report(
     lines.append("")
     lines.append("### 6.2 Exploratory Benchmark Comparison: Pinnacle vs Bet365 & Closing/Market-Average Odds")
     lines.append(
-        f"- **Pinnacle vs Bet365 (Intersection of `{pin_inter_n:,}` Covered Matches):** "
+        f"- **Pinnacle vs Bet365 (Full Covered Intersection of `{pin_inter_n:,} / {n_matches:,}` Matches):** "
         f"Pinnacle mean RPS = **`{pin_inter_rps:.4f}`**, Bet365 mean RPS = **`{b365_inter_rps:.4f}`** "
         f"(`Bet365 minus Pinnacle` = `{ci_b365_minus_pin[0]:+.5f}`, 95% CI `[{ci_b365_minus_pin[1]:+.5f}, {ci_b365_minus_pin[2]:+.5f}]`), "
         f"Headline Ensemble mean RPS on same matches = **`{ens_inter_rps:.4f}`** "
         f"(`Ensemble minus Pinnacle` = `{ci_ens_minus_pin[0]:+.5f}`, 95% CI `[{ci_ens_minus_pin[1]:+.5f}, {ci_ens_minus_pin[2]:+.5f}]`)."
     )
+    if pin_complete_summary is not None:
+        pcs = pin_complete_summary
+        c_b_p = pcs["ci_b365_minus_pin"]
+        c_e_p = pcs["ci_ens_minus_pin"]
+        lines.append(
+            f"- **Pinnacle Complete Seasons (`{pcs['seasons'][0]}`–`{pcs['seasons'][-1]}`, `{pcs['n_matches']:,}` Matches):** "
+            f"Pinnacle mean RPS = **`{pcs['pin_rps']:.4f}`**, Bet365 mean RPS = **`{pcs['b365_rps']:.4f}`** "
+            f"(`Bet365 minus Pinnacle` = `{c_b_p[0]:+.5f}`, 95% CI `[{c_b_p[1]:+.5f}, {c_b_p[2]:+.5f}]`), "
+            f"Headline Ensemble mean RPS on same matches = **`{pcs['ens_rps']:.4f}`** "
+            f"(`Ensemble minus Pinnacle` = `{c_e_p[0]:+.5f}`, 95% CI `[{c_e_p[1]:+.5f}, {c_e_p[2]:+.5f}]`)."
+        )
+    if pin_partial_summary is not None:
+        pps = pin_partial_summary
+        p_b_p = pps["ci_b365_minus_pin"]
+        p_e_p = pps["ci_ens_minus_pin"]
+        lines.append(
+            f"- **Pinnacle Partial Season Intersection (`{', '.join(pps['seasons'])}`, `{pps['n_covered']:,} / {pps['n_total']:,}` Covered Matches):** "
+            f"Pinnacle mean RPS = **`{pps['pin_rps']:.4f}`**, Bet365 mean RPS on same `{pps['n_covered']:,}` matches = **`{pps['b365_rps']:.4f}`** "
+            f"(`Bet365 minus Pinnacle` = `{p_b_p[0]:+.5f}`, 95% CI `[{p_b_p[1]:+.5f}, {p_b_p[2]:+.5f}]`), "
+            f"Headline Ensemble mean RPS on same `{pps['n_covered']:,}` matches = **`{pps['ens_rps']:.4f}`** "
+            f"(`Ensemble minus Pinnacle` = `{p_e_p[0]:+.5f}`, 95% CI `[{p_e_p[1]:+.5f}, {p_e_p[2]:+.5f}]`)."
+        )
+    if pinnacle_by_season:
+        lines.append("")
+        lines.append(
+            "| Season | Total Matches | Pinnacle Covered Matches | Headline Ensemble RPS (Same Covered Matches) | "
+            "Bet365 RPS (Same Covered Matches) | Pinnacle RPS (Covered Matches) |"
+        )
+        lines.append("|---|---|---|---|---|---|")
+        for ps in pinnacle_by_season:
+            lines.append(
+                f"| `{ps['season']}` | {int(ps['n_total'])} | {int(ps['n_covered'])} / {int(ps['n_total'])} | "
+                f"`{ps['ens_rps']:.4f}` | `{ps['b365_rps']:.4f}` | **`{ps['pin_rps']:.4f}`** |"
+            )
     if extra_bookmakers:
         lines.append("")
         lines.append(
@@ -919,8 +1219,11 @@ def _write_final_markdown_report(
         lines.append("|---|---|---|---|---|---|---|")
         for eb in extra_bookmakers:
             s_cov_str = f"`{eb['seasons_covered'][0]}`–`{eb['seasons_covered'][-1]}`"
+            cov_count_str = (
+                f"{eb['n_matches']:,} / {eb.get('n_eligible_matches', eb['n_matches']):,}"
+            )
             lines.append(
-                f"| **`{eb['bookmaker']}`** | {eb['n_matches']:,} | {s_cov_str} | **`{eb['rps']:.4f}`** | "
+                f"| **`{eb['bookmaker']}`** | {cov_count_str} | {s_cov_str} | **`{eb['rps']:.4f}`** | "
                 f"`{eb['log_loss']:.4f}` | `{eb['ens_rps_same_matches']:.4f}` | "
                 f"`{eb['ens_minus_bm_mean']:+.5f}` (`[{eb['ens_minus_bm_ci_low']:+.5f}, {eb['ens_minus_bm_ci_high']:+.5f}]`) |"
             )
@@ -945,6 +1248,19 @@ def _write_final_markdown_report(
         lines.append(
             f"| `{s}`{s_tag} | {len(s_m)} | {h_rate:.2f}% | {d_rate:.2f}% | {a_rate:.2f}% | "
             f"**{ens_s:.4f}** | {elo_s:.4f} | {dc_s:.4f} | {b365_s:.4f} |"
+        )
+
+    if hash_verification is not None:
+        lines.append("")
+        lines.append("---")
+        lines.append("")
+        lines.extend(
+            render_deviations_from_protocol_section(
+                hash_verification=hash_verification,
+                pinnacle_n_covered=pin_inter_n,
+                pinnacle_n_total=n_matches,
+                pinnacle_by_season=pinnacle_by_season,
+            )
         )
 
     out_rep.parent.mkdir(parents=True, exist_ok=True)

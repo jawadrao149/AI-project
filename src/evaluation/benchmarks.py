@@ -20,7 +20,24 @@ BOOKMAKER_COLUMNS: dict[str, tuple[str, str, str]] = {
     "Bet365": ("B365H", "B365D", "B365A"),
     "Pinnacle": ("PSH", "PSD", "PSA"),
     "Betbrain_Avg": ("BbAvH", "BbAvD", "BbAvA"),
+    "Market_Avg": ("AvgH", "AvgD", "AvgA"),
+    "Market_Avg_Closing": ("AvgCH", "AvgCD", "AvgCA"),
+    "Bet365_Closing": ("B365CH", "B365CD", "B365CA"),
 }
+
+PARTIAL_ALLOWED_BOOKMAKERS: frozenset[str] = frozenset({
+    "Pinnacle",
+    "Market_Avg",
+    "Market_Avg_Closing",
+    "Bet365_Closing",
+    "Betbrain_Avg",
+})
+
+SEASONS_FROM_2019_20_BOOKMAKERS: frozenset[str] = frozenset({
+    "Market_Avg",
+    "Market_Avg_Closing",
+    "Bet365_Closing",
+})
 
 
 def load_benchmark_data(
@@ -86,14 +103,24 @@ def get_bookmaker_benchmark(
     bookmaker: str,
     seasons: Sequence[str] | None = None,
     df: pd.DataFrame | None = None,
+    allow_missing: bool | None = None,
 ) -> pd.DataFrame:
     """
-    Extract benchmark predictions for a bookmaker ('Bet365', 'Pinnacle', or 'Betbrain_Avg').
+    Extract benchmark predictions for a bookmaker ('Bet365', 'Pinnacle', 'Betbrain_Avg',
+    'Market_Avg', 'Market_Avg_Closing', or 'Bet365_Closing').
     
-    Returns a validated predictions table with columns:
+    Returns a predictions table with columns:
     ['season', 'match_id', 'model', 'kernel', 'pH', 'pD', 'pA', 'overround']
     
-    Fails loudly if any required match has missing, zero, or negative odds.
+    Rules:
+    - Zero or negative odds in any present (non-NaN) entry always raise ValueError for
+      every bookmaker.
+    - Bet365 pre-match ('Bet365') is always strict: any missing, zero, or negative row raises
+      ValueError even if `allow_missing=True` is passed.
+    - When `allow_missing=True` for a bookmaker in `PARTIAL_ALLOWED_BOOKMAKERS`, rows where
+      any of the three odds is missing (NaN) are dropped so downstream comparisons can use
+      the intersection of covered matches. When `allow_missing` is False or None (default),
+      any missing row raises ValueError.
     """
     if bookmaker not in BOOKMAKER_COLUMNS:
         raise ValueError(f"Unknown bookmaker '{bookmaker}'. Available: {list(BOOKMAKER_COLUMNS.keys())}")
@@ -106,14 +133,39 @@ def get_bookmaker_benchmark(
         sub_df = sub_df[sub_df["season"].isin(seasons)].copy()
 
     h_col, d_col, a_col = BOOKMAKER_COLUMNS[bookmaker]
+    for col in (h_col, d_col, a_col):
+        if col not in sub_df.columns:
+            raise ValueError(f"Bookmaker '{bookmaker}' requires column '{col}', which is missing from dataframe.")
+
+    odds_slice = sub_df[[h_col, d_col, a_col]]
+
+    # Zero or negative odds in any present value are always a loud error for every bookmaker
+    non_null_vals = odds_slice.to_numpy(dtype=np.float64)
+    present_nonpos = (~np.isnan(non_null_vals)) & (non_null_vals <= 0.0)
+    if present_nonpos.any():
+        bad_rows = np.any(present_nonpos, axis=1)
+        sample_bad = sub_df.loc[bad_rows, ["match_id", "season"]].head(3).to_dict("records")
+        raise ValueError(
+            f"Bookmaker '{bookmaker}' has zero or negative decimal odds in present rows "
+            f"(decimal odds must be strictly positive > 0.0). Sample: {sample_bad}"
+        )
+
+    tolerate_missing = bool(allow_missing) and (bookmaker in PARTIAL_ALLOWED_BOOKMAKERS)
 
     # Check for missing odds in requested slice
-    missing_mask = sub_df[[h_col, d_col, a_col]].isna().any(axis=1)
+    missing_mask = odds_slice.isna().any(axis=1)
     if missing_mask.any():
-        n_missing = int(missing_mask.sum())
-        sample_missing = sub_df.loc[missing_mask, ["match_id", "season"]].head(3).to_dict("records")
-        raise ValueError(
-            f"Bookmaker '{bookmaker}' has {n_missing} missing odds rows in requested seasons. Sample: {sample_missing}"
+        if not tolerate_missing:
+            n_missing = int(missing_mask.sum())
+            sample_missing = sub_df.loc[missing_mask, ["match_id", "season"]].head(3).to_dict("records")
+            raise ValueError(
+                f"Bookmaker '{bookmaker}' has {n_missing} missing odds rows in requested seasons. Sample: {sample_missing}"
+            )
+        sub_df = sub_df.loc[~missing_mask].copy()
+
+    if len(sub_df) == 0:
+        return pd.DataFrame(
+            columns=["season", "match_id", "model", "kernel", "pH", "pD", "pA", "overround"]
         )
 
     odds_matrix = sub_df[[h_col, d_col, a_col]].values
@@ -137,9 +189,12 @@ def get_bookmaker_benchmark(
 def compute_overround_report(
     df: pd.DataFrame | None = None,
     seasons: Sequence[str] | None = None,
+    bookmakers: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     """
     Compute the overround statistics (mean, min, max, coverage) per season for each bookmaker.
+    Defaults to the 3 development-season bookmakers ('Bet365', 'Pinnacle', 'Betbrain_Avg')
+    when `bookmakers` is not specified.
     """
     if df is None:
         df = load_benchmark_data()
@@ -149,11 +204,17 @@ def compute_overround_report(
     else:
         target_seasons = sorted(list(seasons))
 
+    if bookmakers is None:
+        bm_keys = ("Bet365", "Pinnacle", "Betbrain_Avg")
+    else:
+        bm_keys = tuple(bookmakers)
+
     records: list[dict[str, Any]] = []
 
     for s in target_seasons:
         sdf = df[df["season"] == s]
-        for b_name, (h, d, a) in BOOKMAKER_COLUMNS.items():
+        for b_name in bm_keys:
+            h, d, a = BOOKMAKER_COLUMNS[b_name]
             valid = sdf[[h, d, a]].dropna()
             n_valid = len(valid)
             if n_valid > 0:
