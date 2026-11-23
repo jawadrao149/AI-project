@@ -60,8 +60,7 @@ python -m src.experiments.report_final --dry-run
 
 # Phase 7b (One-Shot Final Test): Run only when HEAD is at tag `final-test-freeze` with clean worktree and intact SHA-256 manifest
 ALLOW_FINAL_TEST=1 python -m src.experiments.run_final
-python -m src.experiments.report_final
-```
+ALLOW_FINAL_TEST=1 python -m src.experiments.report_final
 
 ## Running Tests
 
