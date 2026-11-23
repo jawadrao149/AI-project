@@ -1,0 +1,23 @@
+# Additional team name mappings specific to the 2026/27 live season (`configs/live/live_team_names.yaml`).
+# Loaded on top of `configs/team_names.yaml` by `src/live/fetch.py`.
+# Any team name in 2026/27 results or fixtures that is not in `configs/team_names.yaml`
+# or this file raises a loud ValueError listing all unmapped names.
+
+"Nottingham": "Nottingham Forest"
+"Nottm Forest": "Nottingham Forest"
+"Man Utd": "Man United"
+"Manchester United": "Man United"
+"Manchester City": "Man City"
+"Spurs": "Tottenham"
+"Tottenham Hotspur": "Tottenham"
+"Wolves": "Wolves"
+"Wolverhampton": "Wolves"
+"Wolverhampton Wanderers": "Wolves"
+"Brighton & Hove Albion": "Brighton"
+"West Ham United": "West Ham"
+"Newcastle United": "Newcastle"
+"Leeds United": "Leeds"
+"Leicester City": "Leicester"
+"Ipswich Town": "Ipswich"
+"Hull City": "Hull"
+"Coventry City": "Coventry"

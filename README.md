@@ -62,6 +62,20 @@ python -m src.experiments.report_final --dry-run
 ALLOW_FINAL_TEST=1 python -m src.experiments.run_final
 ALLOW_FINAL_TEST=1 python -m src.experiments.report_final
 
+# Phase 8 (Exploratory Live 2026/27 Forward Test):
+# 1. Fetch 2026/27 played results and upcoming fixtures, then predict the upcoming 7-day batch:
+python -m src.live.fetch
+python -m src.live.predict --batch-date YYYY-MM-DD
+
+# 2. Commit and push the batch CSV before the earliest kickoff in the batch:
+git add data/live/forward_predictions/batch_YYYYMMDD.csv reports/forward/batch_YYYYMMDD.md
+git commit -m "live(forward): commit pre-kickoff predictions for batch_YYYYMMDD"
+git push
+
+# 3. After matches are played, re-run fetch to update played results and score verified batches:
+python -m src.live.fetch
+python -m src.live.score
+
 ## Running Tests
 
 ```bash
