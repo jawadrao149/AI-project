@@ -1,0 +1,144 @@
+{
+  "source_report": "reports/final_report.md",
+  "scope": {
+    "seasons_start": "2018/19",
+    "seasons_end": "2025/26",
+    "n_seasons": "8",
+    "n_matches_formatted": "3,040",
+    "n_matches": "3040",
+    "hypotheses_tested": "13",
+    "hypotheses_supported": "13",
+    "hypotheses_inconclusive": "0",
+    "hypotheses_contradicted": "0"
+  },
+  "final_test_table": [
+    {
+      "method": "Headline Ensemble (simple_average, Uncalibrated)",
+      "role": "Headline",
+      "kernel": "simple_average",
+      "matches": "3040",
+      "rps": "0.2014",
+      "rps_full": "0.201436",
+      "log_loss": "0.9744",
+      "accuracy": "53.78%"
+    },
+    {
+      "method": "Dixon-Coles",
+      "role": "Base Learner",
+      "kernel": "exp_h1",
+      "matches": "3040",
+      "rps": "0.2062",
+      "rps_full": "0.206238",
+      "log_loss": "0.9883",
+      "accuracy": "52.01%"
+    },
+    {
+      "method": "Elo + Ordered Logit",
+      "role": "Base Learner",
+      "kernel": "none",
+      "matches": "3040",
+      "rps": "0.2033",
+      "rps_full": "0.203313",
+      "log_loss": "0.9799",
+      "accuracy": "53.09%"
+    },
+    {
+      "method": "Logistic Regression",
+      "role": "Base Learner",
+      "kernel": "full_uniform",
+      "matches": "3040",
+      "rps": "0.2027",
+      "rps_full": "0.202725",
+      "log_loss": "0.9804",
+      "accuracy": "53.59%"
+    },
+    {
+      "method": "Random Forest",
+      "role": "Base Learner",
+      "kernel": "full_uniform",
+      "matches": "3040",
+      "rps": "0.2032",
+      "rps_full": "0.203157",
+      "log_loss": "0.9800",
+      "accuracy": "52.99%"
+    },
+    {
+      "method": "LightGBM",
+      "role": "Base Learner",
+      "kernel": "full_uniform",
+      "matches": "3040",
+      "rps": "0.2040",
+      "rps_full": "0.203961",
+      "log_loss": "0.9844",
+      "accuracy": "53.36%"
+    },
+    {
+      "method": "Bet365 Implied (Pre-Match Odds)",
+      "role": "Primary Benchmark",
+      "kernel": "market",
+      "matches": "3040",
+      "rps": "0.1966",
+      "rps_full": "0.196633",
+      "log_loss": "0.9594",
+      "accuracy": "55.00%"
+    },
+    {
+      "method": "Historical Frequencies (Expanding Class Frequency)",
+      "role": "Naive Baseline",
+      "kernel": "expanding",
+      "matches": "3040",
+      "rps": "0.2350",
+      "rps_full": "0.234971",
+      "log_loss": "1.0701",
+      "accuracy": "43.95%"
+    }
+  ],
+  "findings": {
+    "ensemble_vs_elo": {
+      "rps_diff": "-0.00188",
+      "ci_95": "[-0.00317, -0.00056]",
+      "seasons_matching": "7 / 8"
+    },
+    "ensemble_vs_bet365": {
+      "rps_diff": "+0.00480",
+      "ci_95": "[+0.00324, +0.00638]",
+      "seasons_matching": "7 / 8"
+    },
+    "recency_dixon_coles": {
+      "rps_diff": "-0.00666",
+      "ci_95": "[-0.00956, -0.00370]",
+      "seasons_matching": "7 / 8"
+    },
+    "recency_ml_degradation": {
+      "logistic_regression_rps_diff": "+0.00167",
+      "random_forest_rps_diff": "+0.00202",
+      "lightgbm_rps_diff": "+0.00262"
+    },
+    "frozen_decay": {
+      "dixon_coles_uniform_rps_diff": "+0.00305",
+      "dixon_coles_uniform_ci_95": "[+0.00186, +0.00426]",
+      "dixon_coles_uniform_seasons": "7 / 7",
+      "logistic_regression_rps_diff": "+0.00030",
+      "logistic_regression_ci_95": "[-0.00001, +0.00060]",
+      "random_forest_rps_diff": "+0.00054",
+      "random_forest_ci_95": "[-0.00004, +0.00115]",
+      "lightgbm_rps_diff": "+0.00004",
+      "lightgbm_ci_95": "[-0.00104, +0.00118]"
+    },
+    "calibration": {
+      "temp_scaling_log_loss_diff": "+0.00013",
+      "temp_scaling_ci_95": "[-0.00070, +0.00095]",
+      "headline_mean_ece": "0.0226",
+      "sim_ece_95_range": "[0.0144, 0.0263]"
+    },
+    "confidence": {
+      "spearman_max_prob_rps": "-0.4710",
+      "spearman_ci_95": "[-0.5090, -0.4310]",
+      "seasons_matching": "8 / 8",
+      "accuracy_top_100": "53.78%",
+      "accuracy_top_20": "74.18%",
+      "disagreement_ols_beta": "-0.00166",
+      "disagreement_ci_95": "[-0.00600, +0.00298]"
+    }
+  }
+}

@@ -1,0 +1,258 @@
+# Automated Weekly Exploratory Forward-Test Workflow (2026/27 EPL Season)
+#
+# IMPORTANT OPERATIONAL NOTES:
+# 1. GitHub Actions scheduled (`cron`) runs can be delayed/late under platform load
+#    (and GitHub disables scheduled workflows after 60 days of repository inactivity).
+# 2. Watch the first scheduled run in the GitHub Actions tab to verify it completes,
+#    commits before kickoff, and pushes cleanly to `main`.
+# 3. The manual CLI commands documented in README.md (`src.live.fetch`,
+#    `src.live.predict`, `src.live.score`, `src.live.export_app_data`) remain the
+#    primary fallback whenever a scheduled run is delayed or fixtures post late.
+# 4. Append-only guarantee: this workflow NEVER overwrites an existing
+#    `data/live/forward_predictions/batch_YYYYMMDD.csv` file. Both the pre-check
+#    below and `src/live/predict.py` enforce this rule.
+
+name: Weekly Forward Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Which forward-test stage(s) to run"
+        required: false
+        default: "predict_and_score"
+        type: choice
+        options:
+          - predict_and_score
+          - predict_only
+          - score_only
+  schedule:
+    # Fridays at 09:00 UTC and 15:00 UTC (both idempotent; second run is a safe no-op
+    # if the 09:00 UTC run already predicted the upcoming batch).
+    - cron: "0 9 * * 5"
+    - cron: "0 15 * * 5"
+    # Tuesdays at 08:00 UTC: post-match scoring run after weekend and Monday fixtures.
+    - cron: "0 8 * * 2"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forward-test
+  cancel-in-progress: false
+
+jobs:
+  predict-upcoming:
+    name: Fetch & Predict Upcoming Batch
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule != '0 8 * * 2') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode != 'score_only')
+    steps:
+      - name: Checkout repository with full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Ensure LightGBM system library (libgomp1) is available
+        run: |
+          if ldconfig -p | grep -q "libgomp.so.1"; then
+            echo "libgomp.so.1 is already present on this runner."
+          else
+            echo "libgomp.so.1 not found; installing libgomp1 via apt-get."
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libgomp1
+          fi
+
+      - name: Install Python dependencies from root requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e . --no-deps
+          python -c "import lightgbm; print('LightGBM loaded:', lightgbm.__version__)"
+
+      - name: Fetch live 2026/27 results and upcoming fixtures
+        run: python -m src.live.fetch
+
+      - name: Check upcoming fixtures and existing batch (idempotent, append-only)
+        id: check_upcoming
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import pandas as pd
+
+          fix_path = Path("data/live/fixtures_upcoming.parquet")
+          gh_out = os.environ["GITHUB_OUTPUT"]
+
+          if not fix_path.exists():
+              print("[WORKFLOW] data/live/fixtures_upcoming.parquet does not exist; exiting cleanly.")
+              with open(gh_out, "a", encoding="utf-8") as f:
+                  f.write("should_predict=false\n")
+              raise SystemExit(0)
+
+          df = pd.read_parquet(fix_path)
+          if df.empty:
+              print("[WORKFLOW] No upcoming fixtures in data/live/fixtures_upcoming.parquet; exiting cleanly.")
+              with open(gh_out, "a", encoding="utf-8") as f:
+                  f.write("should_predict=false\n")
+              raise SystemExit(0)
+
+          earliest_date = pd.to_datetime(df["Date"]).min().strftime("%Y-%m-%d")
+          batch_id = f"batch_{earliest_date.replace('-', '')}"
+          batch_file = Path("data/live/forward_predictions") / f"{batch_id}.csv"
+
+          if batch_file.exists():
+              print(
+                  f"[WORKFLOW] Batch file {batch_file} already exists (append-only, never overwritten); "
+                  "exiting cleanly."
+              )
+              with open(gh_out, "a", encoding="utf-8") as f:
+                  f.write("should_predict=false\n")
+              raise SystemExit(0)
+
+          print(f"[WORKFLOW] Found {len(df)} upcoming fixture(s); earliest date is {earliest_date} ({batch_id}).")
+          with open(gh_out, "a", encoding="utf-8") as f:
+              f.write("should_predict=true\n")
+              f.write(f"batch_date={earliest_date}\n")
+              f.write(f"batch_id={batch_id}\n")
+          PY
+
+      - name: Commit fetched live data so predict safety check sees a clean git worktree
+        if: steps.check_upcoming.outputs.should_predict == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live
+          if ! git diff --cached --quiet; then
+            git commit -m "forward batch ${{ steps.check_upcoming.outputs.batch_date }}: fetch live data before prediction (generated by scheduled job)"
+          fi
+
+      - name: Generate pre-kickoff forward predictions
+        if: steps.check_upcoming.outputs.should_predict == 'true'
+        run: python -m src.live.predict --batch-date "${{ steps.check_upcoming.outputs.batch_date }}"
+
+      - name: Commit prediction batch before exporting app snapshot
+        if: steps.check_upcoming.outputs.should_predict == 'true'
+        run: |
+          git add data/live reports/forward
+          git commit -m "forward batch ${{ steps.check_upcoming.outputs.batch_date }}: predictions generated by scheduled job"
+
+      - name: Export static dashboard snapshot (app/data)
+        if: steps.check_upcoming.outputs.should_predict == 'true'
+        run: python -m src.live.export_app_data
+
+      - name: Commit app snapshot and push
+        if: steps.check_upcoming.outputs.should_predict == 'true'
+        run: |
+          git add app/data
+          if ! git diff --cached --quiet; then
+            git commit -m "forward batch ${{ steps.check_upcoming.outputs.batch_date }}: export dashboard snapshot (generated by scheduled job)"
+          fi
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  score-results:
+    name: Fetch Results, Score & Export Dashboard Snapshot
+    runs-on: ubuntu-latest
+    needs: predict-upcoming
+    if: >-
+      !cancelled() &&
+      (needs.predict-upcoming.result == 'success' || needs.predict-upcoming.result == 'skipped') &&
+      (github.event_name != 'workflow_dispatch' || inputs.mode != 'predict_only')
+    steps:
+      - name: Checkout repository with full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Ensure LightGBM system library (libgomp1) is available
+        run: |
+          if ldconfig -p | grep -q "libgomp.so.1"; then
+            echo "libgomp.so.1 is already present on this runner."
+          else
+            echo "libgomp.so.1 not found; installing libgomp1 via apt-get."
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libgomp1
+          fi
+
+      - name: Install Python dependencies from root requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e . --no-deps
+
+      - name: Record pre-fetch checksums of results and forward report
+        id: before_state
+        run: |
+          python - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+
+          def sha256_or_empty(p: Path) -> str:
+              return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else ""
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"results_sha={sha256_or_empty(Path('data/live/results_2026_27.parquet'))}\n")
+              f.write(f"report_sha={sha256_or_empty(Path('reports/forward_report.md'))}\n")
+          PY
+
+      - name: Fetch latest played 2026/27 results
+        run: python -m src.live.fetch
+
+      - name: Score verified forward-prediction batches
+        run: python -m src.live.score
+
+      - name: Export updated static dashboard snapshot
+        run: python -m src.live.export_app_data
+
+      - name: Commit and push only if results or forward scores changed
+        run: |
+          CHANGED=$(python - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+
+          def sha256_or_empty(p: Path) -> str:
+              return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else ""
+
+          new_res = sha256_or_empty(Path("data/live/results_2026_27.parquet"))
+          new_rep = sha256_or_empty(Path("reports/forward_report.md"))
+          old_res = os.environ.get("OLD_RESULTS_SHA", "")
+          old_rep = os.environ.get("OLD_REPORT_SHA", "")
+          print("true" if (new_res != old_res or new_rep != old_rep) else "false")
+          PY
+          )
+          if [ "$CHANGED" != "true" ]; then
+            echo "[WORKFLOW] No new played results or score report changes; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live reports/forward_report.md app/data
+          if git diff --cached --quiet; then
+            echo "[WORKFLOW] Nothing staged to commit; exiting cleanly."
+            exit 0
+          fi
+          TODAY=$(date -u +%Y-%m-%d)
+          git commit -m "forward scores ${TODAY}: results and dashboard snapshot (generated by scheduled job)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+        env:
+          OLD_RESULTS_SHA: ${{ steps.before_state.outputs.results_sha }}
+          OLD_REPORT_SHA: ${{ steps.before_state.outputs.report_sha }}

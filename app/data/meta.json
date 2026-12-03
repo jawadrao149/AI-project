@@ -1,0 +1,36 @@
+{
+  "as_of_utc": "2026-12-03T06:53:00Z",
+  "latest_batch_id": "batch_20261123",
+  "generated_at": "2026-11-23T19:48:17Z",
+  "commit_hash": "c634b58426eb960800bc8f4f85577d287783a989",
+  "latest_batch_git_commit_hash": "c3a3f806d6a13e14fd4c0bef02ebd6c8c8a06e7e",
+  "latest_batch_first_commit_utc": "2026-11-24T04:48:18Z",
+  "latest_batch_earliest_kickoff_utc": "2026-11-23T20:00:00Z",
+  "latest_batch_verified": false,
+  "latest_batch_status": "unverified",
+  "latest_batch_reason": "Unverified: first git commit (2026-11-24T04:48:18Z) is NOT strictly before earliest kickoff (2026-11-23T20:00:00Z).",
+  "latest_batch_n_fixtures": 1,
+  "latest_batch_n_played": 1,
+  "latest_batch_n_unplayed": 0,
+  "confidence_terciles": {
+    "low_upper": 0.4556254975109025,
+    "high_lower": 0.5743708389442211,
+    "n_matches": 3040,
+    "source": "data/predictions/final_ladder.parquet (ensemble / simple_average)"
+  },
+  "batches": [
+    {
+      "batch_id": "batch_20261123",
+      "generated_at": "2026-11-23T19:48:17Z",
+      "commit_hash": "c634b58426eb960800bc8f4f85577d287783a989",
+      "first_git_commit_hash": "c3a3f806d6a13e14fd4c0bef02ebd6c8c8a06e7e",
+      "n_fixtures": 1,
+      "n_played": 1,
+      "verified": false,
+      "status": "unverified",
+      "first_commit_utc": "2026-11-24T04:48:18Z",
+      "earliest_kickoff_utc": "2026-11-23T20:00:00Z",
+      "reason": "Unverified: first git commit (2026-11-24T04:48:18Z) is NOT strictly before earliest kickoff (2026-11-23T20:00:00Z)."
+    }
+  ]
+}

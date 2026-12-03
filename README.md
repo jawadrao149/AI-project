@@ -81,3 +81,41 @@ python -m src.live.score
 ```bash
 pytest -v -rs
 ```
+
+## Deployment
+
+The dashboard (`app/streamlit_app.py`) is a read-only presentation layer over pre-exported static snapshots in `app/data/` and `app/evidence_numbers.json`. It never trains or fits models, never reads raw odds as model inputs, and does not require git history at runtime.
+
+### 1. Export Static App Snapshots and Run Locally
+
+From the repository root with your virtual environment active:
+
+```bash
+# Export app/data/upcoming.csv, app/data/forward_scores.json, and app/data/meta.json
+python -m src.live.export_app_data
+
+# Launch the Streamlit dashboard locally
+streamlit run app/streamlit_app.py
+```
+
+### 2. Deploy on Streamlit Community Cloud
+
+1. Go to [share.streamlit.io](https://share.streamlit.io/) and **sign in with GitHub**.
+2. Click **Create app** (or **New app**) and choose **Deploy a public app from GitHub**.
+3. Configure the deployment settings:
+   - **Repository:** select this GitHub repository
+   - **Branch:** `main`
+   - **Main file path:** `app/streamlit_app.py`
+4. Open **Advanced settings** and set **Python version** to **`3.11`**.
+5. **Requirements location (automatic):** Streamlit Community Cloud checks the entrypoint directory (`app/`) first before checking the repository root. Because `app/requirements.txt` sits right next to `app/streamlit_app.py`, Community Cloud automatically installs only the pinned dashboard dependencies (`streamlit==1.68.0` and `pandas==3.1.1`) rather than the heavier ML dependencies in the root `requirements.txt`.
+6. No secrets or environment variables are required. Click **Deploy!**.
+
+### 3. Automated Weekly Forward Test (GitHub Actions)
+
+- `.github/workflows/forward.yml` runs on `workflow_dispatch`, Fridays at `09:00` and `15:00` UTC (idempotent upcoming-batch fetch, prediction, commit, and `app/data` export), and Tuesdays at `08:00` UTC (post-match results fetch, scoring, and `app/data` export).
+- `.github/workflows/tests.yml` runs `pytest -rs` on pull requests and manual `workflow_dispatch` only (never on schedule).
+- **Important operational warnings:**
+  - **Scheduled runs can be late:** GitHub Actions `cron` triggers can be delayed under load (and paused after 60 days of repository inactivity).
+  - **Watch the first run:** Monitor the first scheduled run in the GitHub Actions tab to verify it commits and pushes before kickoff.
+  - **Manual commands remain the fallback:** If a scheduled run is delayed or fixtures are posted late, run the Phase 8 CLI commands (`python -m src.live.fetch`, `python -m src.live.predict --batch-date YYYY-MM-DD`, `python -m src.live.score`) followed by `python -m src.live.export_app_data`, then commit and push manually.
+  - **Append-only guarantee:** Neither the workflow nor `src/live/predict.py` will ever overwrite an existing `data/live/forward_predictions/batch_YYYYMMDD.csv` file.

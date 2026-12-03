@@ -1,0 +1,145 @@
+{
+  "as_of_utc": "2026-12-03T06:53:00Z",
+  "n_total_played_season": 110,
+  "n_verified_batches": 0,
+  "n_unverified_batches": 1,
+  "n_verified_matches_scored": 0,
+  "verified_batches": [],
+  "unverified_batches": [
+    {
+      "batch_id": "batch_20261123",
+      "generated_at": "2026-11-23T19:48:17Z",
+      "commit_hash": "c634b58426eb960800bc8f4f85577d287783a989",
+      "first_git_commit_hash": "c3a3f806d6a13e14fd4c0bef02ebd6c8c8a06e7e",
+      "n_fixtures": 1,
+      "n_played": 1,
+      "verified": false,
+      "status": "unverified",
+      "first_commit_utc": "2026-11-24T04:48:18Z",
+      "earliest_kickoff_utc": "2026-11-23T20:00:00Z",
+      "reason": "Unverified: first git commit (2026-11-24T04:48:18Z) is NOT strictly before earliest kickoff (2026-11-23T20:00:00Z)."
+    }
+  ],
+  "cumulative_metrics": {
+    "headline": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "dixon_coles": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "elo": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "logistic_regression": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "random_forest": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "lightgbm": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "bet365": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "always_home": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "expanding_class_frequency": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    }
+  },
+  "bet365_comparison": {
+    "headline": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "bet365": {
+      "n_matches": 0,
+      "rps": null,
+      "log_loss": null,
+      "brier": null,
+      "accuracy": null,
+      "n_correct": 0,
+      "wilson_low": null,
+      "wilson_high": null
+    },
+    "bootstrap_headline_minus_bet365_rps": {
+      "n_paired_matches": 0,
+      "sufficient_sample": false,
+      "message": "sample too small for an interval",
+      "mean_diff": null,
+      "ci_low": null,
+      "ci_high": null
+    }
+  }
+}
