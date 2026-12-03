@@ -27,10 +27,11 @@ on:
           - predict_only
           - score_only
   schedule:
-    # Fridays at 09:00 UTC and 15:00 UTC (both idempotent; second run is a safe no-op
-    # if the 09:00 UTC run already predicted the upcoming batch).
-    - cron: "0 9 * * 5"
-    - cron: "0 15 * * 5"
+    # Every day at 09:00 UTC and 15:00 UTC (idempotent; exits 0 with a clear log line
+    # when there are no upcoming fixtures, when a batch file for the earliest upcoming
+    # date already exists, or when the earliest kickoff is < 60 minutes away / in the past).
+    - cron: "0 9 * * *"
+    - cron: "0 15 * * *"
     # Tuesdays at 08:00 UTC: post-match scoring run after weekend and Monday fixtures.
     - cron: "0 8 * * 2"
 
@@ -80,49 +81,9 @@ jobs:
       - name: Fetch live 2026/27 results and upcoming fixtures
         run: python -m src.live.fetch
 
-      - name: Check upcoming fixtures and existing batch (idempotent, append-only)
+      - name: Decide whether to predict upcoming batch (idempotent, 60-min kickoff guard)
         id: check_upcoming
-        run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          import pandas as pd
-
-          fix_path = Path("data/live/fixtures_upcoming.parquet")
-          gh_out = os.environ["GITHUB_OUTPUT"]
-
-          if not fix_path.exists():
-              print("[WORKFLOW] data/live/fixtures_upcoming.parquet does not exist; exiting cleanly.")
-              with open(gh_out, "a", encoding="utf-8") as f:
-                  f.write("should_predict=false\n")
-              raise SystemExit(0)
-
-          df = pd.read_parquet(fix_path)
-          if df.empty:
-              print("[WORKFLOW] No upcoming fixtures in data/live/fixtures_upcoming.parquet; exiting cleanly.")
-              with open(gh_out, "a", encoding="utf-8") as f:
-                  f.write("should_predict=false\n")
-              raise SystemExit(0)
-
-          earliest_date = pd.to_datetime(df["Date"]).min().strftime("%Y-%m-%d")
-          batch_id = f"batch_{earliest_date.replace('-', '')}"
-          batch_file = Path("data/live/forward_predictions") / f"{batch_id}.csv"
-
-          if batch_file.exists():
-              print(
-                  f"[WORKFLOW] Batch file {batch_file} already exists (append-only, never overwritten); "
-                  "exiting cleanly."
-              )
-              with open(gh_out, "a", encoding="utf-8") as f:
-                  f.write("should_predict=false\n")
-              raise SystemExit(0)
-
-          print(f"[WORKFLOW] Found {len(df)} upcoming fixture(s); earliest date is {earliest_date} ({batch_id}).")
-          with open(gh_out, "a", encoding="utf-8") as f:
-              f.write("should_predict=true\n")
-              f.write(f"batch_date={earliest_date}\n")
-              f.write(f"batch_id={batch_id}\n")
-          PY
+        run: python -m src.live.should_predict --github-output "$GITHUB_OUTPUT"
 
       - name: Commit fetched live data so predict safety check sees a clean git worktree
         if: steps.check_upcoming.outputs.should_predict == 'true'
