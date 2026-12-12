@@ -2,14 +2,16 @@
 
 ## Scope, Small-Sample Warning & Verification Summary
 - **Exploratory Status (`configs/live/forward_protocol.yaml`):** This forward test evaluates the frozen Phase 7 pipeline on live `2026/27` fixtures predicted and committed prior to kickoff. It is strictly **exploratory** and outside the pre-registered final test (`2018/19`–`2025/26`).
-- **Plain Statement on Sample Size:** Only **`0` played match(es)** across **`0` verified pre-kickoff batch(es)** have been scored so far (out of `140` total played `2026/27` matches currently in `data/live/results_2026_27.parquet`). This sample is very small; single-match outcomes carry large sampling variance and no confirmatory claim is made.
+- **Plain Statement on Sample Size:** Only **`0` played match(es)** across **`1` verified pre-kickoff batch(es)** have been scored so far (out of `140` total played `2026/27` matches currently in `data/live/results_2026_27.parquet`). This sample is very small; single-match outcomes carry large sampling variance and no confirmatory claim is made.
 - **Paired Bootstrap 95% Interval (`Headline minus Bet365` RPS, $N = 0 < 30$):** **`sample too small for an interval`** (requires at least `30` scored verified matches with captured Bet365 odds).
 
 ---
 
 ## 1. Verified Pre-Kickoff Batches
 
-*No verified pre-kickoff batches have been committed and scored yet.*
+| Batch ID | Batch File | Fixtures in Batch | Played & Scored | First Git Commit (UTC) | Earliest Kickoff (UTC) | Verification Status |
+|---|---|---|---|---|---|---|
+| **`batch_20261212`** | `data/live/forward_predictions/batch_20261212.csv` | `10` | `0` | `2026-12-12T14:51:05Z` | `2026-12-12T15:00:00Z` | **Verified** (Verified: first git commit (2026-12-12T14:51:05Z) is strictly before earliest kickoff (2026-12-12T15:00:00Z).) |
 
 ---
 
@@ -31,7 +33,8 @@
 
 ## 3. Per-Batch Performance Breakdown (Verified Batches Only)
 
-*No verified batches to display.*
+### Batch `batch_20261212` (`0 / 10` Fixtures Played; Committed `2026-12-12T14:51:05Z` < Kickoff `2026-12-12T15:00:00Z`)
+*No fixtures in this verified batch have been played yet.*
 
 ---
 
