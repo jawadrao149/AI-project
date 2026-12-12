@@ -115,9 +115,15 @@ def _collect_leaf_strings_with_digits(obj: Any, skip_keys: set[str] | None = Non
 
 def test_export_schema_and_content_on_existing_files(tmp_path: Path) -> None:
     """Export runs cleanly on existing live batch/results and produces valid schemas."""
+    pred_dir = REPO_ROOT / FORWARD_PREDICTIONS_DIR
+    batch_files = sorted(pred_dir.glob("batch_*.csv"))
+    assert len(batch_files) >= 1
+    latest_batch_df = pd.read_csv(batch_files[-1])
+    expected_latest_id = str(latest_batch_df["batch_id"].iloc[0])
+
     out_dir = tmp_path / "app_data"
     res = export_app_data(
-        predictions_dir=REPO_ROOT / FORWARD_PREDICTIONS_DIR,
+        predictions_dir=pred_dir,
         results_parquet_path=REPO_ROOT / RESULTS_2026_27_PARQUET,
         core_path=REPO_ROOT / "data" / "interim" / "matches_core.parquet",
         final_ladder_path=REPO_ROOT / FINAL_LADDER_PATH,
@@ -133,20 +139,24 @@ def test_export_schema_and_content_on_existing_files(tmp_path: Path) -> None:
     assert scores_path.exists()
     assert meta_path.exists()
 
-    # Check upcoming.csv schema & values
+    # Check upcoming.csv schema & values against latest batch
     up_df = pd.read_csv(upcoming_path)
     assert list(up_df.columns) == UPCOMING_CSV_COLUMNS
-    assert len(up_df) == 1
-    assert up_df.loc[0, "batch_id"] == "batch_20261123"
-    assert up_df.loc[0, "home_team"] == "Brentford"
-    assert up_df.loc[0, "away_team"] == "Everton"
-    assert "UK time" in str(up_df.loc[0, "kickoff_uk"])
-    assert up_df.loc[0, "most_likely"] == "H"
-    assert up_df.loc[0, "confidence_label"] == "Low"
-    prob_sum = float(up_df.loc[0, "pH"] + up_df.loc[0, "pD"] + up_df.loc[0, "pA"])
-    assert np.isclose(prob_sum, 1.0, atol=1e-9)
-    b365_sum = float(up_df.loc[0, "b365_pH"] + up_df.loc[0, "b365_pD"] + up_df.loc[0, "b365_pA"])
-    assert np.isclose(b365_sum, 1.0, atol=1e-9)
+    assert len(up_df) == len(latest_batch_df)
+    assert (up_df["batch_id"].astype(str) == expected_latest_id).all()
+    assert up_df["kickoff_uk"].astype(str).str.contains("UK time").all()
+    assert up_df["most_likely"].isin(["H", "D", "A"]).all()
+    assert up_df["confidence_label"].isin(["Low", "Medium", "High"]).all()
+    prob_sums = (up_df["pH"] + up_df["pD"] + up_df["pA"]).to_numpy(dtype=float)
+    assert np.allclose(prob_sums, 1.0, atol=1e-9)
+    has_b365 = up_df[["b365_pH", "b365_pD", "b365_pA"]].notna().all(axis=1)
+    if has_b365.any():
+        b365_sums = (
+            up_df.loc[has_b365, "b365_pH"]
+            + up_df.loc[has_b365, "b365_pD"]
+            + up_df.loc[has_b365, "b365_pA"]
+        ).to_numpy(dtype=float)
+        assert np.allclose(b365_sums, 1.0, atol=1e-9)
     for col in OUTCOME_FORBIDDEN_COLUMNS:
         assert col not in up_df.columns
 
@@ -158,31 +168,34 @@ def test_export_schema_and_content_on_existing_files(tmp_path: Path) -> None:
     scores = json.loads(scores_raw)
     meta = json.loads(meta_raw)
 
-    assert meta["latest_batch_id"] == "batch_20261123"
-    assert meta["generated_at"] == "2026-11-23T19:48:17Z"
-    assert meta["commit_hash"] == "c634b58426eb960800bc8f4f85577d287783a989"
-    assert meta["latest_batch_verified"] is False
-    assert meta["latest_batch_status"] == "unverified"
+    assert meta["latest_batch_id"] == expected_latest_id
+    assert meta["generated_at"] == str(latest_batch_df["generated_at_utc"].iloc[0])
+    assert meta["commit_hash"] == str(latest_batch_df["commit_hash"].iloc[0])
+    assert meta["latest_batch_status"] in ("verified", "unverified")
+    assert meta["latest_batch_verified"] is (meta["latest_batch_status"] == "verified")
     assert meta["as_of_utc"].endswith("Z")
     terciles = meta["confidence_terciles"]
     assert 0.33 < terciles["low_upper"] < terciles["high_lower"] < 1.0
     assert terciles["n_matches"] == 3040
-    assert len(meta["batches"]) == 1
-    assert meta["batches"][0]["verified"] is False
+    assert len(meta["batches"]) == len(batch_files)
 
-    assert scores["n_verified_batches"] == 0
-    assert scores["n_unverified_batches"] == 1
-    assert scores["n_verified_matches_scored"] == 0
-    assert scores["verified_batches"] == []
-    assert len(scores["unverified_batches"]) == 1
-    assert scores["unverified_batches"][0]["batch_id"] == "batch_20261123"
-    assert scores["unverified_batches"][0]["verified"] is False
-    assert scores["cumulative_metrics"]["headline"]["n_matches"] == 0
-    assert (
-        scores["bet365_comparison"]["bootstrap_headline_minus_bet365_rps"]["message"]
-        == "sample too small for an interval"
-    )
-    assert res["meta"]["latest_batch_id"] == "batch_20261123"
+    # Historical pipeline-test batch_20261123 must always remain unverified
+    by_id = {b["batch_id"]: b for b in meta["batches"]}
+    assert "batch_20261123" in by_id
+    assert by_id["batch_20261123"]["verified"] is False
+
+    assert scores["n_verified_batches"] + scores["n_unverified_batches"] == len(batch_files)
+    assert scores["n_verified_batches"] == len(scores["verified_batches"])
+    assert scores["n_unverified_batches"] == len(scores["unverified_batches"])
+    unverified_ids = {b["batch_id"] for b in scores["unverified_batches"]}
+    assert "batch_20261123" in unverified_ids
+    assert all(b["verified"] is False for b in scores["unverified_batches"])
+    assert all(b["verified"] is True for b in scores["verified_batches"])
+    assert scores["n_verified_matches_scored"] == scores["cumulative_metrics"]["headline"]["n_matches"]
+    b365_boot = scores["bet365_comparison"]["bootstrap_headline_minus_bet365_rps"]
+    if b365_boot["n_paired_matches"] < 30:
+        assert b365_boot["message"] == "sample too small for an interval"
+    assert res["meta"]["latest_batch_id"] == expected_latest_id
 
     # Also verify the checked-in app/data snapshot exists and is strict valid JSON
     for fname in ("upcoming.csv", "forward_scores.json", "meta.json"):
@@ -191,6 +204,10 @@ def test_export_schema_and_content_on_existing_files(tmp_path: Path) -> None:
 
 def test_streamlit_app_headless_smoke() -> None:
     """Headless AppTest runs app/streamlit_app.py on the real snapshot without exceptions."""
+    meta = json.loads((REPO_ROOT / APP_DATA_DIR / "meta.json").read_text(encoding="utf-8"))
+    scores = json.loads((REPO_ROOT / APP_DATA_DIR / "forward_scores.json").read_text(encoding="utf-8"))
+    up_df = pd.read_csv(REPO_ROOT / APP_DATA_DIR / "upcoming.csv")
+
     at = AppTest.from_file(str(APP_FILE))
     at.run(timeout=30)
 
@@ -208,16 +225,19 @@ def test_streamlit_app_headless_smoke() -> None:
         + [c.value for c in up_tab.caption]
         + [i.value for i in up_tab.info]
     )
-    assert "Brentford vs Everton" in up_text
+    first_fixture = f"{up_df.loc[0, 'home_team']} vs {up_df.loc[0, 'away_team']}"
+    expected_status = "Verified" if meta["latest_batch_verified"] else "Unverified"
+    assert first_fixture in up_text
     assert "UK time" in up_text
-    assert "batch_20261123" in up_text
-    assert "Unverified" in up_text
-    assert len(up_tab.expander) == 1
+    assert str(meta["latest_batch_id"]) in up_text
+    assert expected_status in up_text
+    assert len(up_tab.expander) == len(up_df)
     assert "Five base learners" in up_tab.expander[0].label
 
     # Tab 1: Track Record
     tr_tab = at.tabs[1]
-    assert any(m.label == "Verified Matches Scored" and m.value == "0" for m in tr_tab.metric)
+    expected_scored = str(scores["n_verified_matches_scored"])
+    assert any(m.label == "Verified Matches Scored" and m.value == expected_scored for m in tr_tab.metric)
 
     # Tab 2: Evidence
     ev_tab = at.tabs[2]

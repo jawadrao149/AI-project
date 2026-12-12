@@ -46,6 +46,8 @@ jobs:
   predict-upcoming:
     name: Fetch & Predict Upcoming Batch
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
     if: >-
       (github.event_name == 'schedule' && github.event.schedule != '0 8 * * 2') ||
       (github.event_name == 'workflow_dispatch' && inputs.mode != 'score_only')
@@ -75,11 +77,21 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -e . --no-deps
           python -c "import lightgbm; print('LightGBM loaded:', lightgbm.__version__)"
 
-      - name: Fetch live 2026/27 results and upcoming fixtures
-        run: python -m src.live.fetch
+      - name: Fetch live 2026/27 results and upcoming fixtures (with retry on transient timeout)
+        run: |
+          for attempt in 1 2 3; do
+            echo "[WORKFLOW] src.live.fetch attempt ${attempt}/3"
+            if python -m src.live.fetch; then
+              exit 0
+            fi
+            if [ "${attempt}" -lt 3 ]; then
+              echo "[WORKFLOW] src.live.fetch failed on attempt ${attempt}; retrying in 15s..."
+              sleep 15
+            fi
+          done
+          exit 1
 
       - name: Decide whether to predict upcoming batch (idempotent, 60-min kickoff guard)
         id: check_upcoming
@@ -122,6 +134,8 @@ jobs:
   score-results:
     name: Fetch Results, Score & Export Dashboard Snapshot
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
     needs: predict-upcoming
     if: >-
       !cancelled() &&
@@ -154,7 +168,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -e . --no-deps
 
       - name: Record pre-fetch checksums of results and forward report
         id: before_state
@@ -172,8 +185,19 @@ jobs:
               f.write(f"report_sha={sha256_or_empty(Path('reports/forward_report.md'))}\n")
           PY
 
-      - name: Fetch latest played 2026/27 results
-        run: python -m src.live.fetch
+      - name: Fetch latest played 2026/27 results (with retry on transient timeout)
+        run: |
+          for attempt in 1 2 3; do
+            echo "[WORKFLOW] src.live.fetch attempt ${attempt}/3"
+            if python -m src.live.fetch; then
+              exit 0
+            fi
+            if [ "${attempt}" -lt 3 ]; then
+              echo "[WORKFLOW] src.live.fetch failed on attempt ${attempt}; retrying in 15s..."
+              sleep 15
+            fi
+          done
+          exit 1
 
       - name: Score verified forward-prediction batches
         run: python -m src.live.score
