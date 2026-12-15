@@ -98,6 +98,29 @@ python -m src.live.export_app_data
 streamlit run app/streamlit_app.py
 ```
 
+### 1b. Immersive 3D Website (Vercel)
+
+The primary website is a zero-build static site in `web/` (Three.js stadium scene, scroll-driven "shot" cinematics, animated charts and the live 2026/27 snapshot). It reads one generated JSON bundle:
+
+```bash
+# Regenerate web/data/site_data.json from app/data, app/evidence_numbers.json and reports/final_report.md
+python -m src.live.export_web_data
+
+# Preview locally (any static server works)
+python -m http.server 8899 --directory web
+```
+
+Deploy on Vercel (no build step, no environment variables):
+
+1. Push the repository to GitHub.
+2. In Vercel choose **Add New → Project** and import the repository.
+3. Leave **Framework Preset** as *Other*, **Build Command** empty, and **Output Directory** as `web` (already set in the root `vercel.json`).
+4. Click **Deploy**. Every push to `main` redeploys; the scheduled GitHub Action regenerates `web/data/site_data.json` alongside `app/data/`.
+
+Notes:
+- Three.js is loaded from a CDN with automatic fallbacks (unpkg → jsDelivr → esm.sh); if WebGL or the CDNs are unavailable the page switches to a CSS-animated pitch fallback.
+- The site is read-only and shows the required banner: *Exploratory research project. Not betting advice.*
+
 ### 2. Deploy on Streamlit Community Cloud
 
 1. Go to [share.streamlit.io](https://share.streamlit.io/) and **sign in with GitHub**.

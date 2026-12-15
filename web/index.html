@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EPL Match Prediction — Probabilistic Football Forecasting</title>
+<meta name="description" content="Probabilistic English Premier League match forecasting: 26 seasons, five base models, strict walk-forward evaluation, benchmarked against the market." />
+<meta name="theme-color" content="#05070f" />
+<meta property="og:title" content="EPL Match Prediction — Probabilistic Football Forecasting" />
+<meta property="og:description" content="3,040 held-out matches. RPS 0.2014 vs the market's 0.1966. Results and shots only, never odds." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2305070f'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%2334d399' stroke-width='4'/%3E%3Cpath d='M32 14l7 9-7 6-7-6z' fill='%23f8fafc'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="loader" aria-hidden="true">
+  <div class="loader-ball"><span></span></div>
+  <div class="loader-text">KICK-OFF</div>
+  <div class="loader-bar"><i id="loader-fill"></i></div>
+  <div class="loader-pct" id="loader-pct">0%</div>
+</div>
+
+<div id="scroll-progress" aria-hidden="true"></div>
+<div id="cursor-glow" aria-hidden="true"></div>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="scene-veil" aria-hidden="true"></div>
+<div class="scene-fallback" aria-hidden="true">
+  <div class="fb-pitch"></div>
+  <div class="fb-ball"></div>
+  <div class="fb-goal"></div>
+</div>
+
+<div class="disclaimer-bar" role="note">Exploratory research project. Not betting advice.</div>
+
+<nav id="nav" aria-label="Primary">
+  <a class="brand" href="#hero">
+    <span class="brand-dot"></span>
+    <span>EPL<span class="brand-thin">·</span>PROB</span>
+  </a>
+  <div class="nav-links">
+    <a href="#data">Data</a>
+    <a href="#approach">Approach</a>
+    <a href="#models">Models</a>
+    <a href="#poisson">Poisson</a>
+    <a href="#shots">Shots</a>
+    <a href="#benchmark">Benchmark</a>
+    <a href="#live">Live</a>
+  </div>
+  <div class="nav-cta">
+    <a class="btn btn-ghost" href="https://github.com/jawadrao149/AI-project" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ============ HERO ============ -->
+  <section id="hero" class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow reveal" data-reveal>
+        <span class="live-dot"></span> CS-272 Artificial Intelligence · 26-Season Study &amp; Live System
+      </div>
+      <h1 class="hero-title" id="hero-title">Predicting the Premier League, three probabilities at a time.</h1>
+      <p class="hero-sub" data-reveal>
+        Every match is forecast as <code>[P(Home), P(Draw), P(Away)]</code> using only
+        <strong>results and team-level shots</strong> from earlier dates. No odds ever enter the model —
+        they are used only as the benchmark we try to catch.
+      </p>
+      <div class="hero-actions" data-reveal>
+        <a class="btn btn-primary" href="#journey">Watch the strike <span class="arr">↓</span></a>
+        <a class="btn btn-ghost" href="#benchmark">See the scoreboard</a>
+      </div>
+      <div class="hero-stats" data-reveal>
+        <div class="hero-stat"><b data-count="26">0</b><span>seasons</span></div>
+        <div class="hero-stat"><b data-count="9880" data-format="int">0</b><span>matches</span></div>
+        <div class="hero-stat"><b data-count="100">0</b><span>features</span></div>
+        <div class="hero-stat"><b data-count="5">0</b><span>base models</span></div>
+        <div class="hero-stat"><b data-count="3040" data-format="int">0</b><span>held-out matches</span></div>
+      </div>
+    </div>
+    <div class="hero-scoreboard glass" data-reveal>
+      <div class="hs-row">
+        <span class="hs-label">Our ensemble</span>
+        <span class="hs-val" id="hs-ours">0.2014</span>
+      </div>
+      <div class="hs-row">
+        <span class="hs-label">Bet365 benchmark</span>
+        <span class="hs-val hs-market" id="hs-market">0.1966</span>
+      </div>
+      <div class="hs-foot">Ranked Probability Score · lower is better · 3,040 held-out matches</div>
+    </div>
+    <div class="scroll-cue" aria-hidden="true"><span></span></div>
+  </section>
+
+  <!-- ============ JOURNEY (scrollytelling over the 3D scene) ============ -->
+  <section id="journey" aria-label="How a prediction is built">
+    <div class="journey-sticky">
+      <article class="jcap" data-jcap="0">
+        <div class="jcap-kicker">01 · Kick-off</div>
+        <h2>Nine thousand eight hundred and eighty matches.</h2>
+        <p>26 seasons of English Premier League results and team-level shot data from football-data.co.uk, going back to 2000/01.</p>
+      </article>
+      <article class="jcap" data-jcap="1">
+        <div class="jcap-kicker">02 · Build-up</div>
+        <h2>One hundred features, all strictly pre-kickoff.</h2>
+        <p>Rolling form, venue-specific records, shots, shots on target and rest days — computed only from matches with an earlier date.</p>
+      </article>
+      <article class="jcap" data-jcap="2">
+        <div class="jcap-kicker">03 · The strike</div>
+        <h2>Five different models take the shot.</h2>
+        <p>Dixon-Coles, Elo, logistic regression, random forest and LightGBM each output three probabilities.</p>
+      </article>
+      <article class="jcap" data-jcap="3">
+        <div class="jcap-kicker">04 · Top corner</div>
+        <h2>They are simply averaged.</h2>
+        <p>A plain mean of the five probability vectors, uncalibrated and chosen by a pre-registered rule. The argmax is the predicted result.</p>
+      </article>
+      <article class="jcap" data-jcap="4">
+        <div class="jcap-kicker">05 · The verdict</div>
+        <h2>The market is still ahead. We measure exactly by how much.</h2>
+        <p>Bet365 implied probabilities score 0.1966 RPS against our 0.2014 — a gap of +0.0048 with a 95% interval that excludes zero.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ DATA ============ -->
+  <section id="data" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">01 — Data source</span>
+      <h2>Everything starts at <em>football-data.co.uk</em>.</h2>
+      <p class="section-lead">One public CSV per season (<code>E0.csv</code>), downloaded raw and never edited. Encoding quirks, trailing commas and mixed date formats are repaired in an ingestion layer instead.</p>
+    </header>
+    <div class="grid grid-4" id="stat-grid"></div>
+    <div class="grid grid-2">
+      <figure class="card glass tilt" data-reveal>
+        <div class="card-tag">Source</div>
+        <h3>football-data.co.uk</h3>
+        <p>Season files from <strong>2000/01</strong> through <strong>2025/26</strong>, 380 fixtures each. Team names reconciled into <strong>46 canonical clubs</strong> with a versioned mapping file.</p>
+        <a class="link-arrow" href="https://www.football-data.co.uk/englandm.php" target="_blank" rel="noopener">Open the data source ↗</a>
+      </figure>
+      <figure class="card glass tilt" data-reveal>
+        <div class="card-tag">Quarantine</div>
+        <h3>183 odds columns, zero features</h3>
+        <p>The same files ship bookmaker odds. They are split into a separate table, checked for leakage by tests, and used <strong>only as an external benchmark</strong>.</p>
+        <div class="chip-row">
+          <span class="chip chip-green">results</span>
+          <span class="chip chip-green">goals</span>
+          <span class="chip chip-green">shots</span>
+          <span class="chip chip-green">shots on target</span>
+          <span class="chip chip-red">odds — benchmark only</span>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ APPROACH ============ -->
+  <section id="approach" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">02 — Approach</span>
+      <h2>Walk forward through time. Never look back at the future.</h2>
+      <p class="section-lead">For a match on date <em>D</em>, every feature, rating, imputer and sample weight is built from matches dated strictly before <em>D</em>. Three chronological splits keep tuning, selection and testing honest.</p>
+    </header>
+    <div class="splits" id="splits"></div>
+    <ol class="timeline" id="timeline">
+      <li class="timeline-step" data-reveal><span class="ts-num">1</span><h4>Ingest</h4><p>Download 26 raw CSVs, repair encoding and dates, map 46 clubs, partition odds away.</p></li>
+      <li class="timeline-step" data-reveal><span class="ts-num">2</span><h4>Features</h4><p>100 pre-kickoff signals with a &gt;200-day hiatus reset and cold-start handling.</p></li>
+      <li class="timeline-step" data-reveal><span class="ts-num">3</span><h4>Base models</h4><p>Two statistical models and three machine-learning models, tuned on pre-development seasons only.</p></li>
+      <li class="timeline-step" data-reveal><span class="ts-num">4</span><h4>Combiner ladder</h4><p>Simple average, weighted vote and stacking — all reported, one chosen by a pre-registered rule.</p></li>
+      <li class="timeline-step" data-reveal><span class="ts-num">5</span><h4>Locked test</h4><p>SHA-256 manifest, one execution on 2018/19–2025/26, 3,040 matches, scored once.</p></li>
+    </ol>
+  </section>
+
+  <!-- ============ MODELS ============ -->
+  <section id="models" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">03 — The five base learners</span>
+      <h2>Two statistical minds. Three machine-learning minds.</h2>
+      <p class="section-lead">Each model returns three probabilities that sum to one. The bars show each model's pooled final-test RPS against the benchmark — lower is better.</p>
+    </header>
+    <div class="model-grid" id="model-grid"></div>
+  </section>
+
+  <!-- ============ POISSON ============ -->
+  <section id="poisson" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">04 — Dixon-Coles Poisson model</span>
+      <h2>Goals are rare events. Poisson turns rates into a scoreline matrix.</h2>
+    </header>
+    <div class="poisson-layout">
+      <div class="card glass tilt" data-reveal>
+        <div class="card-tag">Specification</div>
+        <div class="formula">
+          <div>log λ<sub>home</sub> = γ + a<sub>home</sub> − d<sub>away</sub></div>
+          <div>log λ<sub>away</sub> = a<sub>away</sub> − d<sub>home</sub></div>
+        </div>
+        <p><strong>a</strong> is attack strength, <strong>d</strong> is defence strength and <strong>γ</strong> is league-wide home advantage. The two scoring rates become a grid of scoreline probabilities, summed into home win, draw and away win.</p>
+        <p>Dixon-Coles adds one correction: a low-score dependence parameter <strong>ρ</strong> that adjusts exactly the four scorelines 0-0, 1-0, 0-1 and 1-1, where independent Poissons are known to be wrong.</p>
+        <div class="chip-row">
+          <span class="chip chip-green">recency kernel exp_h1</span>
+          <span class="chip">1-season half-life</span>
+          <span class="chip">L2 regularised</span>
+        </div>
+      </div>
+      <div class="card glass" data-reveal>
+        <div class="card-tag">Interactive · illustrative only</div>
+        <h3>Play with the Poisson model</h3>
+        <p class="muted">Drag the scoring rates and the low-score correlation to see the outcome probabilities move. These are illustrative inputs, not a fitted fixture forecast.</p>
+        <div class="sliders">
+          <label>
+            <span class="sl-head"><span>Home scoring rate λ<sub>home</sub></span><output id="out-lh">1.55</output></span>
+            <input id="sl-lh" type="range" min="0.3" max="3.5" step="0.01" value="1.55" />
+          </label>
+          <label>
+            <span class="sl-head"><span>Away scoring rate λ<sub>away</sub></span><output id="out-la">1.15</output></span>
+            <input id="sl-la" type="range" min="0.3" max="3.5" step="0.01" value="1.15" />
+          </label>
+          <label>
+            <span class="sl-head"><span>Low-score correlation ρ</span><output id="out-rho">-0.05</output></span>
+            <input id="sl-rho" type="range" min="-0.25" max="0.25" step="0.01" value="-0.05" />
+          </label>
+        </div>
+        <div class="pm-bars">
+          <div class="pm-bar-row"><span class="pm-lab">Home</span><div class="pm-track"><i id="pm-h" class="pm-fill pm-home"></i></div><span class="pm-val" id="pm-hv">0%</span></div>
+          <div class="pm-bar-row"><span class="pm-lab">Draw</span><div class="pm-track"><i id="pm-d" class="pm-fill pm-draw"></i></div><span class="pm-val" id="pm-dv">0%</span></div>
+          <div class="pm-bar-row"><span class="pm-lab">Away</span><div class="pm-track"><i id="pm-a" class="pm-fill pm-away"></i></div><span class="pm-val" id="pm-av">0%</span></div>
+        </div>
+      </div>
+      <div class="card glass pm-heat-card" data-reveal>
+        <div class="card-tag">Scoreline grid</div>
+        <h3 id="pm-argmax">Most likely: —</h3>
+        <div class="pm-heat" id="pm-heat" aria-label="Scoreline probability grid"></div>
+        <div class="pm-legend"><span>home →</span><span>away ↓</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHOTS ============ -->
+  <section id="shots" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">05 — Shots &amp; shots on target</span>
+      <h2>Goals are noisy. Shots are the signal underneath.</h2>
+      <p class="section-lead">For every match the raw CSVs give shots, shots on target, and the same against. Turned into pre-kickoff rolling features, they let the ML models see a team's underlying performance, not just its scoreline.</p>
+    </header>
+    <div class="grid grid-2">
+      <div class="card glass" data-reveal>
+        <div class="card-tag">The seven signals</div>
+        <div class="signal-grid">
+          <div class="signal"><b>pts</b><span>points earned</span></div>
+          <div class="signal"><b>gf</b><span>goals for</span></div>
+          <div class="signal"><b>ga</b><span>goals against</span></div>
+          <div class="signal signal-hot"><b>shots</b><span>total shots</span></div>
+          <div class="signal signal-hot"><b>shots against</b><span>shots conceded</span></div>
+          <div class="signal signal-hot"><b>SoT</b><span>shots on target</span></div>
+          <div class="signal signal-hot"><b>SoT against</b><span>on target conceded</span></div>
+        </div>
+        <p class="muted">Each signal is tracked per team over a rolling 5 and 10 matches, over venue-specific home and away records, and as a home-minus-away difference.</p>
+      </div>
+      <div class="card glass" data-reveal>
+        <div class="card-tag">100 features</div>
+        <div class="feature-bars" id="feature-bars"></div>
+      </div>
+    </div>
+    <div class="note-card glass" data-reveal>
+      <span class="note-icon">!</span>
+      <p><strong>Honest detail:</strong> the shot features feed <strong>only the machine-learning models</strong> — logistic regression uses the 32 difference columns plus five missing-pattern flags, while random forest and LightGBM use all 100 features. Elo and Dixon-Coles see results and goals only. Promoted or returning clubs (over 200 days without a match) start from a reset cold-start, never stale history.</p>
+    </div>
+  </section>
+
+  <!-- ============ PROBABILITY ============ -->
+  <section id="probability" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">06 — The probabilistic model</span>
+      <h2>Three probabilities in. The highest one is the pick.</h2>
+      <p class="section-lead">Every model outputs <code>[pH, pD, pA]</code> summing to one. To force a single answer, take the argmax. That is how accuracy is measured — while RPS rewards being honest about the whole spread.</p>
+    </header>
+    <div class="grid grid-2">
+      <div class="card glass" data-reveal>
+        <div class="card-tag">Final test · 3,040 matches</div>
+        <div class="big-metrics" id="prob-metrics"></div>
+        <p class="muted">The draw is the hardest class: models rarely pick it, which is why accuracy near 54% still comes with a modest macro-F1 near 0.39.</p>
+      </div>
+      <div class="card glass" data-reveal id="fixture-card">
+        <div class="card-tag">Live · verified batch 2026/27</div>
+        <div class="fixture-chips" id="fixture-list"></div>
+        <div id="fixture-detail"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BENCHMARK ============ -->
+  <section id="benchmark" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">07 — Benchmark</span>
+      <h2>Bet365 odds, stripped of the bookmaker's margin.</h2>
+      <p class="section-lead">Proportional normalisation turns odds into implied probabilities. They are never features — only the score to beat.</p>
+    </header>
+    <div class="grid grid-2">
+      <div class="card glass" data-reveal>
+        <div class="card-tag">Leaderboard · pooled final-test RPS (lower is better)</div>
+        <div class="leaderboard" id="leaderboard"></div>
+      </div>
+      <div class="card glass" data-reveal>
+        <div class="card-tag">Verdict</div>
+        <div class="verdict" id="verdict"></div>
+        <p class="muted">The market carries information results and shots do not. That gap is the finding, not a failure.</p>
+      </div>
+    </div>
+    <div class="card glass chart-card" data-reveal>
+      <div class="chart-head">
+        <div>
+          <div class="card-tag">2018/19 → 2025/26</div>
+          <h3>Per-season RPS</h3>
+        </div>
+        <div class="legend" id="season-legend"></div>
+      </div>
+      <div class="chart-wrap"><svg id="season-chart" viewBox="0 0 900 340" role="img" aria-label="Per-season RPS chart"></svg></div>
+    </div>
+  </section>
+
+  <!-- ============ HYPOTHESES ============ -->
+  <section id="hypotheses" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">08 — Pre-registered tests</span>
+      <h2>Thirteen confirmatory hypotheses. Thirteen supported.</h2>
+      <p class="section-lead">Each claim was written down before the held-out seasons were opened, then scored with a 2,000-resample paired bootstrap.</p>
+    </header>
+    <div class="hyp-grid" id="hyp-grid"></div>
+  </section>
+
+  <!-- ============ DECAY ============ -->
+  <section id="decay" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">09 — Model staleness</span>
+      <h2>How fast does a frozen model go stale?</h2>
+      <p class="section-lead">Train once on seasons up to 2017/18, then predict up to eight seasons ahead without retraining. Parameter-based models decay; feature-based models barely notice.</p>
+    </header>
+    <div class="card glass chart-card" data-reveal>
+      <div class="chart-head">
+        <div>
+          <div class="card-tag">Horizons h = 1 … 8</div>
+          <h3 id="decay-title">RPS by forecast horizon</h3>
+        </div>
+        <div class="decay-tabs" id="decay-tabs"></div>
+      </div>
+      <div class="chart-wrap"><svg id="decay-chart" viewBox="0 0 900 340" role="img" aria-label="Decay chart"></svg></div>
+      <div class="legend" id="decay-legend"></div>
+    </div>
+  </section>
+
+  <!-- ============ LIVE ============ -->
+  <section id="live" class="section">
+    <header class="section-head" data-reveal>
+      <span class="section-tag">10 — Exploratory live forward test</span>
+      <h2>Predictions committed before kickoff, in public.</h2>
+      <p class="section-lead">A scheduled job forecasts 2026/27 fixtures and commits the batch to git. Verification is purely by timestamp: the commit must precede the earliest kickoff.</p>
+    </header>
+    <div class="grid grid-3" id="live-badges"></div>
+    <div class="grid grid-2">
+      <div class="card glass" data-reveal>
+        <div class="card-tag">Verified track record</div>
+        <div class="big-metrics" id="live-metrics"></div>
+      </div>
+      <div class="card glass" data-reveal>
+        <div class="card-tag">Batches</div>
+        <div class="batch-list" id="live-batches"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="footer-top">
+      <div>
+        <div class="brand brand-lg"><span class="brand-dot"></span><span>EPL<span class="brand-thin">·</span>PROB</span></div>
+        <p class="muted">Probabilistic English Premier League match forecasting. University AI course project, CS-272.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/jawadrao149/AI-project" target="_blank" rel="noopener">GitHub repository</a>
+        <a href="https://ai-project-eduqq9syv5yau2krftbrwy.streamlit.app/" target="_blank" rel="noopener">Streamlit dashboard</a>
+        <a href="#hero">Back to top ↑</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>MIT License · seed 42 · 93 tests · SHA-256 locked final test</span>
+      <span class="footer-warn">Exploratory research project. Not betting advice.</span>
+    </div>
+  </footer>
+</main>
+
+<script type="module" src="main.js"></script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

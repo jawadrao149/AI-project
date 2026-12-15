@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPL Prob — Probabilistic Premier League Forecasting · CS-272</title>
+<meta name="description" content="EPL Prob: calibrated home/draw/away probabilities for 26 Premier League seasons with strict walk-forward evaluation. CS-272 project presentation, 10 slides.">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+
+<div id="viewport">
+  <div id="stage">
+    <canvas id="ambient" width="1600" height="900" aria-hidden="true"></canvas>
+    <div class="stage-glow" aria-hidden="true"></div>
+    <div class="stage-vignette" aria-hidden="true"></div>
+    <div class="stage-grain" aria-hidden="true"></div>
+
+    <div id="deck">
+
+    <!-- ══════════════════════════ 01 · TITLE ══════════════════════════ -->
+    <section class="slide s01" id="s1" data-title="Title">
+      <div class="scene" aria-hidden="true">
+        <div class="stands">
+          <div class="crowd"></div>
+          <div class="crowd-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="tower t-l"><i class="lamp"></i><i class="beam"></i></div>
+          <div class="tower t-r"><i class="lamp"></i><i class="beam"></i></div>
+        </div>
+        <div class="pitch-floor">
+          <div class="pitch-plane">
+            <div class="pl-stripes"></div>
+            <div class="pl-pbox"></div>
+            <div class="pl-six"></div>
+            <div class="pl-spot"></div>
+            <div class="pl-arc"></div>
+            <div class="pl-goalline"></div>
+          </div>
+        </div>
+        <div class="goal3d">
+          <div class="g-inner">
+            <div class="net back"></div>
+            <div class="net left"></div>
+            <div class="net right"></div>
+            <div class="net top"></div>
+            <div class="backframe">
+              <div class="post bl"></div><div class="post br"></div>
+              <div class="crossbar"></div><div class="bbar"></div>
+            </div>
+            <div class="post pl"></div>
+            <div class="post pr"></div>
+            <div class="crossbar front"></div>
+          </div>
+        </div>
+        <div class="keeper">
+          <div class="fig fig-keeper">
+            <i class="shadow"></i>
+            <i class="leg lg-l"></i><i class="leg lg-r"></i>
+            <i class="torso"></i>
+            <i class="arm am-l"></i><i class="arm am-r"></i>
+            <i class="head"></i>
+          </div>
+        </div>
+        <div class="striker">
+          <div class="fig fig-striker">
+            <i class="shadow"></i>
+            <i class="leg lg-l"></i><i class="leg lg-r"></i>
+            <i class="torso"></i>
+            <i class="arm am-l"></i><i class="arm am-r"></i>
+            <i class="head"></i>
+          </div>
+        </div>
+        <div class="ball"><i class="core"></i><i class="trail"></i></div>
+        <div class="goal-flash"><span>GOAL!</span></div>
+        <div class="streaks"><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="s01-content">
+        <div class="s01-top" data-r>
+          <span class="pill pill-solid">CS-272 · Artificial Intelligence</span>
+          <span class="pill pill-ghost">26 seasons · 9,880 matches · locked final test</span>
+        </div>
+
+        <h1 class="s01-title" data-r="scale" style="--d:.14s">
+          <span class="w1">EPL</span><span class="w2">PROB</span>
+        </h1>
+        <p class="s01-sub" data-r style="--d:.3s">
+          Probabilistic <b>Premier League match forecasting</b> — a calibrated [p<sub>H</sub>, p<sub>D</sub>, p<sub>A</sub>] for every fixture, built on 26 seasons of results and shots with zero leakage.
+        </p>
+
+        <div class="s01-team" id="teamGrid" data-r style="--d:.42s"></div>
+
+        <div class="s01-meta" data-r style="--d:.62s">
+          <div class="meta-item"><span class="mi-k">Course</span><span class="mi-v" id="metaCourse">—</span></div>
+          <div class="meta-item"><span class="mi-k">Instructor</span><span class="mi-v" id="metaInstructor">—</span></div>
+          <div class="meta-item"><span class="mi-k">Date</span><span class="mi-v" id="metaDate">—</span></div>
+          <div class="meta-links">
+            <a class="link-btn gh" id="linkGh" href="#" target="_blank" rel="noopener" aria-label="GitHub repository">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+              <span>GitHub</span>
+            </a>
+            <a class="link-btn yt" id="linkYt" href="#" target="_blank" rel="noopener" aria-label="YouTube demo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg>
+              <span>YouTube</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Data: football-data.co.uk · 3D stadium scene is original CSS 3D + Canvas, echoing the project's Three.js website</span>
+        <span class="s-ghost">01</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 02 · PROBLEM ══════════════════════════ -->
+    <section class="slide s02" id="s2" data-title="Problem">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>02</b><i></i><span>Problem</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">Football is low-scoring. <em>Certainty</em> is the trap.</h2>
+      </header>
+
+      <div class="s-body s02-body">
+        <div class="s02-left">
+          <div class="card def-card" data-r style="--d:.14s">
+            <span class="card-tag">Problem definition</span>
+            <p>Predict the pre-kickoff probability vector <b>[p<sub>H</sub>, p<sub>D</sub>, p<sub>A</sub>]</b> for every Premier League fixture from results and team-level shots dated strictly earlier (<b>Date &lt; D</b>). Bookmaker odds are quarantined as an external benchmark — never a feature. Two research questions: which <b>recency kernel</b> helps statistical vs ML models, and how fast does a <b>frozen model</b> go stale across seasons?</p>
+          </div>
+
+          <div class="s02-users" data-r style="--d:.24s">
+            <span class="card-tag">Target users</span>
+            <ul class="user-list">
+              <li><i class="ui ui-analytics"></i><div><b>Sports analysts &amp; media</b><span>calibrated pre-match probabilities</span></div></li>
+              <li><i class="ui ui-edu"></i><div><b>Forecasting researchers</b><span>an honest benchmark against the market</span></div></li>
+              <li><i class="ui ui-robot"></i><div><b>ML students &amp; replicators</b><span>fully reproducible walk-forward pipeline</span></div></li>
+              <li><i class="ui ui-game"></i><div><b>Club analytics R&amp;D</b><span>transparent baselines before richer data</span></div></li>
+            </ul>
+          </div>
+
+          <div class="s02-stats">
+            <div class="stat" data-r style="--d:.34s"><b data-count="26" data-dec="0">0</b><span>Premier League seasons, 2000/01 → 2025/26</span></div>
+            <div class="stat" data-r style="--d:.42s"><b data-count="9880" data-fmt="int" data-dec="0">0</b><span>matches · 46 canonical clubs · 0 core nulls</span></div>
+            <div class="stat" data-r style="--d:.5s"><b data-count="3040" data-fmt="int" data-dec="0">0</b><span>matches in the locked, one-shot final test</span></div>
+          </div>
+        </div>
+
+        <div class="s02-right card vec-card" data-r="scale" style="--d:.2s">
+          <span class="card-tag">One fixture → three honest numbers</span>
+          <div class="vec-output">[ p<sub>H</sub> , p<sub>D</sub> , p<sub>A</sub> ]</div>
+          <div class="vec-rows">
+            <div class="vec-row home">
+              <span class="vk">Home win</span>
+              <div class="vt"><i style="--w:.46"></i></div>
+              <span class="vec-val">p<sub>H</sub></span>
+            </div>
+            <div class="vec-row draw">
+              <span class="vk">Draw</span>
+              <div class="vt"><i style="--w:.27"></i></div>
+              <span class="vec-val">p<sub>D</sub></span>
+            </div>
+            <div class="vec-row away">
+              <span class="vk">Away win</span>
+              <div class="vt"><i style="--w:.27"></i></div>
+              <span class="vec-val">p<sub>A</sub></span>
+            </div>
+          </div>
+          <div class="vec-sum"><span>every model outputs this triple</span><b>Σ = 1.00</b></div>
+          <p class="vec-note">Bar widths illustrative. <b>argmax</b> forces one 1X2 call — that is accuracy. The whole vector is what gets scored by <b>RPS</b>, a strictly proper rule that rewards being honest about uncertainty.</p>
+          <div class="vec-foot">
+            <div><b>RPS · primary</b><span>rewards calibrated spread — lower is better</span></div>
+            <div><b>argmax → accuracy</b><span>the pick; draws are rarely chosen</span></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Scope: exploratory research project — not betting advice · metrics: RPS · log loss · Brier · accuracy · macro-F1</span>
+        <span class="s-ghost">02</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 03 · RELATED WORK ══════════════════════════ -->
+    <section class="slide s03" id="s3" data-title="Related Work">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>03</b><i></i><span>Related work</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">Three existing approaches — and our <em>baseline</em>.</h2>
+      </header>
+
+      <div class="s-body s03-body">
+        <div class="s03-grid">
+          <article class="card rw-card" data-r style="--d:.12s">
+            <div class="rw-top"><span class="rw-idx">A</span><span class="rw-era">Elo ratings · 1978 →</span></div>
+            <div class="mini mini-fsm" aria-hidden="true">
+              <span class="node n1">1500</span><span class="node n2">±K·S</span><span class="node n3">R′</span>
+              <i class="tok"></i>
+            </div>
+            <h3>Elo ratings + ordered logit</h3>
+            <p>One rating per club, updated after every match; the rating gap maps to three outcomes through an ordered logit.</p>
+            <p class="rw-evidence">In our grid: <b>0.2033 RPS</b> · 53.09% accuracy — best single model</p>
+            <div class="rw-foot"><span class="pro">+ online, interpretable</span><span class="con">− one strength scale, ignores shots</span></div>
+          </article>
+
+          <article class="card rw-card" data-r style="--d:.2s">
+            <div class="rw-top"><span class="rw-idx">B</span><span class="rw-era">Poisson goals · 1982 →</span></div>
+            <div class="mini mini-ga" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <h3>Poisson &amp; Dixon-Coles</h3>
+            <p>Attack and defence rates per club build a scoreline matrix, with a low-score ρ correction and time-decay weights.</p>
+            <p class="rw-evidence">In our grid: <b>0.2062 RPS</b> with exp_h1 · 0.2129 with full_uniform</p>
+            <div class="rw-foot"><span class="pro">+ interpretable probabilities</span><span class="con">− needs recency tuning</span></div>
+          </article>
+
+          <article class="card rw-card" data-r style="--d:.28s">
+            <div class="rw-top"><span class="rw-idx">C</span><span class="rw-era">ML on match stats · 2019 →</span></div>
+            <div class="mini mini-il" aria-hidden="true">
+              <span class="fr f1"></span><span class="fr f2"></span><span class="fr f3"></span>
+              <i class="il-arrow"></i><span class="il-pi">π</span>
+            </div>
+            <h3>Classifiers on rolling shots</h3>
+            <p>Logistic regression, Random Forest and LightGBM over 100 pre-kickoff form and shot features.</p>
+            <p class="rw-evidence">In our grid: <b>LogReg 0.2027</b> · RF 0.2032 · LightGBM 0.2040</p>
+            <div class="rw-foot"><span class="pro">+ captures form &amp; shots</span><span class="con">− small data, cold starts, drift</span></div>
+          </article>
+        </div>
+
+        <div class="card rw-base" data-r style="--d:.4s">
+          <div class="rwb-left">
+            <span class="tag-hot">Our baseline · reference point</span>
+            <h3>Historical class frequencies</h3>
+            <p>Expanding home / draw / away frequencies from earlier seasons only — no model, no features.</p>
+          </div>
+          <div class="mini mini-dqn" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="rwb-stat"><b>0.2350</b><span>RPS · the baseline to beat</span></div>
+          <div class="rwb-stat"><b>43.95%</b><span>accuracy · external benchmark Bet365: 0.1966 RPS</span></div>
+        </div>
+
+        <p class="s03-gap" data-r style="--d:.55s"><span>Gap</span> None of these is enough alone → we <b>average all five probability vectors</b>: 0.2014 RPS, beating every base learner; the market (0.1966) is still ahead.</p>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Refs: Elo (1978) · Maher (1982) · Dixon &amp; Coles (1997) · Hvattum &amp; Arntzen (2010) · bet365 implied odds via football-data.co.uk</span>
+        <span class="s-ghost">03</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 04 · DATA / ENVIRONMENT ══════════════════════════ -->
+    <section class="slide s04" id="s4" data-title="Data & Environment">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>04</b><i></i><span>Data &amp; environment</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">26 seasons, 100 pre-kickoff features, <em>zero</em> future data.</h2>
+      </header>
+
+      <div class="s-body s04-body">
+        <div class="s04-col">
+          <div class="card" data-r style="--d:.12s">
+            <span class="card-tag">Source &amp; size</span>
+            <ul class="src-list">
+              <li><b>football-data.co.uk</b> — Premier League <em>E0.csv</em>, 26 seasons 2000/01–2025/26: 380 matches each → <em>9,880 matches</em>, 46 canonical clubs.</li>
+              <li><b>Raw files never edited:</b> latin-1 season (0405), trailing commas (0304, 0405), one empty row (1415) and mixed dates are fixed in the ingestion layer.</li>
+              <li><b>Odds quarantined:</b> 183 bookmaker odds columns isolated in <em>odds.parquet</em> — an external benchmark only, never a model input.</li>
+            </ul>
+          </div>
+
+          <div class="s04-stats">
+            <div class="stat" data-r style="--d:.2s"><b data-count="9880" data-fmt="int" data-dec="0">0</b><span>matches · 46 clubs · 0 core nulls</span></div>
+            <div class="stat" data-r style="--d:.26s"><b data-count="100" data-dec="0">0</b><span>pre-kickoff features per match</span></div>
+            <div class="stat" data-r style="--d:.32s"><b data-count="3040" data-fmt="int" data-dec="0">0</b><span>locked final-test matches (8 seasons)</span></div>
+          </div>
+
+          <div class="prep" data-r style="--d:.38s">
+            <span class="card-tag">Preprocessing pipeline</span>
+            <ol class="prep-flow">
+              <li><b>01</b><span>Raw untouched</span><i>26 CSV files</i></li>
+              <li><b>02</b><span>Clean + validate</span><i>46 clubs reconciled</i></li>
+              <li><b>03</b><span>Date &lt; D features</span><i>rolls · venue · EWM</i></li>
+              <li><b>04</b><span>Hiatus reset</span><i>&gt; 200 days away</i></li>
+              <li><b>05</b><span>Impute + NaN flags</span><i>train window only</i></li>
+              <li><b>06</b><span>Chronological splits</span><i>tune → dev → locked test</i></li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="s04-col">
+          <div class="card sv-card" data-r style="--d:.16s">
+            <div class="sv-head"><span class="card-tag">Feature state · 100 pre-kickoff signals</span><span class="sv-total">X ∈ ℝ<sup>100</sup></span></div>
+            <div class="sv-groups">
+              <div class="sv-g">
+                <span class="sv-name">Rolling 5 · all venue</span><span class="sv-dims">goals, results, shots · home &amp; away</span><span class="sv-n">21</span>
+                <i class="sv-bar" style="--w:1"></i>
+              </div>
+              <div class="sv-g">
+                <span class="sv-name">Rolling 10 · all venue</span><span class="sv-dims">longer form window</span><span class="sv-n">21</span>
+                <i class="sv-bar" style="--w:1"></i>
+              </div>
+              <div class="sv-g">
+                <span class="sv-name">Venue rolling 5</span><span class="sv-dims">home form vs away form, separate</span><span class="sv-n">21</span>
+                <i class="sv-bar" style="--w:1"></i>
+              </div>
+              <div class="sv-g">
+                <span class="sv-name">EWM · half-life 5 &amp; 10</span><span class="sv-dims">exponentially weighted form</span><span class="sv-n">18</span>
+                <i class="sv-bar" style="--w:.857"></i>
+              </div>
+              <div class="sv-g">
+                <span class="sv-name">Rest days</span><span class="sv-dims">capped at 14 + &gt;14d flags</span><span class="sv-n">6</span>
+                <i class="sv-bar" style="--w:.286"></i>
+              </div>
+              <div class="sv-g">
+                <span class="sv-name">Cold-start counters</span><span class="sv-dims">n prior matches · since reset</span><span class="sv-n">6</span>
+                <i class="sv-bar" style="--w:.286"></i>
+              </div>
+              <div class="sv-g">
+                <span class="sv-name">Promoted flag</span><span class="sv-dims">newly promoted clubs</span><span class="sv-n">3</span>
+                <i class="sv-bar" style="--w:.143"></i>
+              </div>
+              <div class="sv-g">
+                <span class="sv-name">Matchweek</span><span class="sv-dims">season phase</span><span class="sv-n">4</span>
+                <i class="sv-bar" style="--w:.19"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-r style="--d:.28s">
+            <span class="card-tag">Leakage guards &amp; splits</span>
+            <ul class="why">
+              <li><b>Date &lt; D, test-enforced</b><span>every feature, rating, imputer and sample weight uses only earlier matches; odds never enter training.</span></li>
+              <li><b>Tune 2008/09–2012/13 · Dev 2013/14–2017/18 · Locked test 2018/19–2025/26</b><span>final test sits behind a SHA-256 manifest and was touched once.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Data: football-data.co.uk E0.csv, seasons 2000/01–2025/26 (public) · seed 42 for every random component</span>
+        <span class="s-ghost">04</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 05 · AI APPROACH ══════════════════════════ -->
+    <section class="slide s05" id="s5" data-title="AI Approach">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>05</b><i></i><span>AI approach</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">Five learners, <em>one</em> averaged probability vector.</h2>
+      </header>
+
+      <div class="s-body s05-body">
+        <div class="s05-left">
+          <div class="card method-card" data-r style="--d:.12s">
+            <span class="card-tag">Selected method</span>
+            <h3>Simple average of five probabilistic learners</h3>
+            <p>Two statistical models (Dixon-Coles, Elo + ordered logit) and three ML models (Logistic Regression, Random Forest, LightGBM) — all trained walk-forward and averaged into one [p<sub>H</sub>, p<sub>D</sub>, p<sub>A</sub>].</p>
+          </div>
+
+          <ul class="why">
+            <li data-r style="--d:.2s"><b>Score the whole vector, not one guess</b><span>RPS is the primary metric (plus log loss, Brier); accuracy comes from the argmax, which is why draws are hard.</span></li>
+            <li data-r style="--d:.27s"><b>Diversity beats complexity</b><span>Poisson, Elo, linear, forest and GBDT see different structure in the same features; simple averaging beat weighted voting and stacking.</span></li>
+            <li data-r style="--d:.34s"><b>Pre-registered selection</b><span>kernels, combiner and calibration picked by a 95% CI rule on dev seasons; temperature scaling was tested and rejected (+0.00013 log loss).</span></li>
+          </ul>
+
+          <div class="hp-strip" data-r style="--d:.42s">
+            <span>seed <b>42</b></span><span>DC <b>exp_h1</b></span><span>Elo <b>K=10</b></span><span>Elo <b>H=0</b></span>
+            <span>Elo <b>reg 0.2</b></span><span>RF <b>500 trees</b></span><span>LGBM <b>tuned</b></span><span>combiner <b>simple avg</b></span>
+          </div>
+
+          <div class="reward-box" data-r style="--d:.5s">
+            <span class="rb-k">Primary metric · Ranked Probability Score</span>
+            <code>RPS = ½ Σ<sub>k</sub> ( CDF<sub>pred</sub>(k) − CDF<sub>obs</sub>(k) )²  ·  k = H, H+D</code>
+          </div>
+        </div>
+
+        <div class="s05-right card pipe-card" data-r="scale" style="--d:.22s">
+          <span class="card-tag">Algorithm / pipeline</span>
+          <svg class="pipe-svg" viewBox="0 0 920 470" role="img" aria-label="Pipeline: raw E0.csv seasons, ingestion, 100 pre-kickoff features, five base learners, simple average, probability vector and metrics">
+            <defs>
+              <marker id="arrowW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="rgba(255,255,255,.55)"/>
+              </marker>
+              <marker id="arrowL" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="#c8ff3d"/>
+              </marker>
+              <linearGradient id="boxG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="rgba(255,255,255,.09)"/><stop offset="1" stop-color="rgba(255,255,255,.03)"/>
+              </linearGradient>
+              <filter id="dotGlow" x="-200%" y="-200%" width="500%" height="500%">
+                <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <g fill="none" stroke-linecap="round">
+              <path class="wire flow" d="M 144 216 H 162" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 298 216 H 316" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 466 216 C 483 216 483 43 500 43" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 466 216 C 483 216 483 120 500 120" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 466 216 C 483 216 483 197 500 197" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 466 216 C 483 216 483 274 500 274" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 466 216 C 483 216 483 351 500 351" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 696 43 C 713 43 713 216 726 216" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 696 120 C 713 120 713 216 726 216" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 696 197 C 713 197 713 216 726 216" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 696 274 C 713 274 713 216 726 216" marker-end="url(#arrowW)"/>
+              <path class="wire flow" d="M 696 351 C 713 351 713 216 726 216" marker-end="url(#arrowW)"/>
+              <path class="wire flow strong" d="M 816 272 V 292" marker-end="url(#arrowL)"/>
+            </g>
+
+            <circle r="5" fill="#c8ff3d" filter="url(#dotGlow)">
+              <animateMotion dur="2.4s" repeatCount="indefinite" path="M 144 216 H 466"/>
+            </circle>
+            <circle r="4" fill="#4ce4ff" filter="url(#dotGlow)">
+              <animateMotion dur="3.6s" repeatCount="indefinite" path="M 466 216 C 483 216 483 43 500 43 H 696 C 713 43 713 216 726 216 H 816 V 292"/>
+            </circle>
+            <circle r="4" fill="#4ce4ff" filter="url(#dotGlow)">
+              <animateMotion dur="2.9s" repeatCount="indefinite" path="M 466 216 C 483 216 483 120 500 120 H 696 C 713 120 713 216 726 216"/>
+            </circle>
+            <circle r="4" fill="#ffd23f" filter="url(#dotGlow)">
+              <animateMotion dur="4.1s" repeatCount="indefinite" path="M 466 216 C 483 216 483 351 500 351 H 696 C 713 351 713 216 726 216"/>
+            </circle>
+
+            <g class="pbox" transform="translate(8,160)">
+              <rect width="136" height="112" rx="15" fill="url(#boxG)" stroke="rgba(255,255,255,.22)"/>
+              <text x="14" y="28" class="pt">Raw data</text>
+              <text x="14" y="54" class="ps">26 × E0.csv</text>
+              <text x="14" y="74" class="ps">9,880 matches</text>
+              <text x="14" y="94" class="pk">football-data.co.uk</text>
+            </g>
+            <g class="pbox" transform="translate(162,160)">
+              <rect width="136" height="112" rx="15" fill="url(#boxG)" stroke="rgba(255,255,255,.22)"/>
+              <text x="14" y="28" class="pt">Ingest</text>
+              <text x="14" y="54" class="ps">clean + validate</text>
+              <text x="14" y="74" class="ps">46 clubs mapped</text>
+              <text x="14" y="94" class="pk">odds → quarantine</text>
+            </g>
+            <g class="pbox" transform="translate(316,160)">
+              <rect width="150" height="112" rx="15" fill="url(#boxG)" stroke="rgba(255,255,255,.22)"/>
+              <text x="14" y="28" class="pt">Features</text>
+              <text x="14" y="54" class="ps">100 pre-kickoff</text>
+              <text x="14" y="74" class="ps">Date &lt; D only</text>
+              <text x="14" y="94" class="pk">reset &gt; 200 days</text>
+            </g>
+
+            <g class="pbox" transform="translate(500,10)">
+              <rect width="196" height="66" rx="13" fill="rgba(200,255,61,.08)" stroke="rgba(200,255,61,.45)"/>
+              <text x="14" y="21" class="pt2">Dixon-Coles</text>
+              <text x="14" y="38" class="ps">exp_h1 · Poisson + ρ</text>
+              <text x="14" y="55" class="pk">RPS 0.2062</text>
+            </g>
+            <g class="pbox" transform="translate(500,87)">
+              <rect width="196" height="66" rx="13" fill="url(#boxG)" stroke="rgba(255,255,255,.2)"/>
+              <text x="14" y="21" class="pt2">Elo + ordered logit</text>
+              <text x="14" y="38" class="ps">K=10 · H=0 · reg 0.2</text>
+              <text x="14" y="55" class="pk">RPS 0.2033</text>
+            </g>
+            <g class="pbox" transform="translate(500,164)">
+              <rect width="196" height="66" rx="13" fill="url(#boxG)" stroke="rgba(255,255,255,.2)"/>
+              <text x="14" y="21" class="pt2">Logistic Regression</text>
+              <text x="14" y="38" class="ps">full_uniform · 32 diffs</text>
+              <text x="14" y="55" class="pk">RPS 0.2027</text>
+            </g>
+            <g class="pbox" transform="translate(500,241)">
+              <rect width="196" height="66" rx="13" fill="url(#boxG)" stroke="rgba(255,255,255,.2)"/>
+              <text x="14" y="21" class="pt2">Random Forest</text>
+              <text x="14" y="38" class="ps">full_uniform · 500 trees</text>
+              <text x="14" y="55" class="pk">RPS 0.2032</text>
+            </g>
+            <g class="pbox" transform="translate(500,318)">
+              <rect width="196" height="66" rx="13" fill="url(#boxG)" stroke="rgba(255,255,255,.2)"/>
+              <text x="14" y="21" class="pt2">LightGBM</text>
+              <text x="14" y="38" class="ps">full_uniform · 100 feats</text>
+              <text x="14" y="55" class="pk">RPS 0.2040</text>
+            </g>
+
+            <g class="pbox" transform="translate(726,160)">
+              <rect width="180" height="112" rx="15" fill="rgba(200,255,61,.1)" stroke="rgba(200,255,61,.6)"/>
+              <text x="14" y="28" class="pt">Simple average</text>
+              <text x="14" y="54" class="ps">5 × [pH, pD, pA]</text>
+              <text x="14" y="74" class="ps">uncalibrated</text>
+              <text x="14" y="95" class="pk">RPS 0.2014 · chosen by rule</text>
+            </g>
+
+            <g class="pout">
+              <text x="520" y="322">→ [ pH , pD , pA ]</text>
+              <text x="520" y="346">argmax → accuracy 53.78%</text>
+              <text x="520" y="370">RPS 0.2014 (primary)</text>
+              <text x="520" y="394">log loss 0.9744 · Brier 0.5784</text>
+              <text x="520" y="424">benchmark: Bet365 0.1966 RPS</text>
+            </g>
+          </svg>
+          <p class="pipe-note"><span class="dot-lime"></span> data → features <b>·</b> <span class="dot-cyan"></span> learner forward pass <b>·</b> <span class="dot-gold"></span> into the average</p>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Method refs: Dixon &amp; Coles (1997) · Hvattum &amp; Arntzen (2010) · Gneiting &amp; Raftery (2007) · scikit-learn · LightGBM</span>
+        <span class="s-ghost">05</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 06 · IMPLEMENTATION ══════════════════════════ -->
+    <section class="slide s06" id="s6" data-title="Implementation">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>06</b><i></i><span>Implementation</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">Reproducible from a seed, a config and <em>one</em> command.</h2>
+      </header>
+
+      <div class="s-body s06-body">
+        <div class="s06-col">
+          <div class="tools-card" data-r style="--d:.12s">
+            <span class="card-tag">Tools &amp; libraries</span>
+            <div class="tool-group"><span class="tg-k">Core</span><span class="chip">Python 3.11</span><span class="chip">pandas</span><span class="chip">NumPy</span><span class="chip">SciPy</span></div>
+            <div class="tool-group"><span class="tg-k">ML</span><span class="chip">scikit-learn</span><span class="chip">LightGBM</span><span class="chip">custom Poisson / Elo</span></div>
+            <div class="tool-group"><span class="tg-k">Web &amp; app</span><span class="chip">Streamlit 1.68</span><span class="chip">Three.js r160</span><span class="chip">Altair</span></div>
+            <div class="tool-group"><span class="tg-k">Quality</span><span class="chip">pytest · 93 tests</span><span class="chip">GitHub Actions</span><span class="chip">Vercel</span></div>
+            <div class="tool-group"><span class="tg-k">Hardware</span><span class="chip">1 × M1 Pro 16 GB</span><span class="chip">no cloud GPU</span></div>
+          </div>
+
+          <div class="term" data-r style="--d:.24s">
+            <div class="term-bar"><i></i><i></i><i></i><span>epl-prob · seed 42 · phase 7 → 8</span></div>
+            <pre id="termBody" aria-label="Pipeline commands and outputs"></pre>
+          </div>
+        </div>
+
+        <div class="s06-col">
+          <div class="card" data-r style="--d:.18s">
+            <span class="card-tag">Design choices</span>
+            <ul class="dc-list">
+              <li><b>Strict temporal causality</b><span>every feature and weight uses <code>Date &lt; D</code>; a dedicated leakage test suite guards it.</span></li>
+              <li><b>Odds quarantined</b><span>183 odds columns live only in <code>odds.parquet</code> — benchmark, never a feature.</span></li>
+              <li><b>Pre-registered rules, locked test</b><span>kernels, combiner &amp; calibration chosen by CI rule; final test sealed by a SHA-256 manifest.</span></li>
+              <li><b>Live forward test</b><span>append-only pre-kickoff batches; CI at 09:00 &amp; 15:00 UTC with a 60-minute kickoff gate.</span></li>
+            </ul>
+          </div>
+
+          <div class="card" data-r style="--d:.3s">
+            <span class="card-tag">Team contributions</span>
+            <div class="contrib" id="contribList">
+              <div class="contrib-row">
+                <div class="cr-top"><b>Member 1</b><span>Data ingestion, 100 features, leakage tests</span><i>35%</i></div>
+                <div class="cr-track"><i style="--w:.35;--d:.5s"></i></div>
+              </div>
+              <div class="contrib-row">
+                <div class="cr-top"><b>Member 2</b><span>5 base models, 8 recency kernels, decay &amp; ladder</span><i>35%</i></div>
+                <div class="cr-track"><i style="--w:.35;--d:.62s"></i></div>
+              </div>
+              <div class="contrib-row">
+                <div class="cr-top"><b>Member 3</b><span>Calibration, locked final test, live app, CI &amp; web</span><i>30%</i></div>
+                <div class="cr-track"><i style="--w:.30;--d:.74s"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Code: github.com/jawadrao149/Ai-project (MIT) · stack refs: scikit-learn (JMLR 2011) · LightGBM (NeurIPS 2017) · Streamlit · three.js (MIT)</span>
+        <span class="s-ghost">06</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 07 · RESULTS ══════════════════════════ -->
+    <section class="slide s07" id="s7" data-title="Results">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>07</b><i></i><span>Results</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">The ensemble beats every model — the <em>market</em> is still ahead.</h2>
+      </header>
+
+      <div class="s-body s07-body">
+        <div class="s07-left">
+          <div class="kpi-row">
+            <div class="kpi kpi-hero" data-r style="--d:.12s">
+              <span class="kpi-k">Pooled RPS · locked final test, 3,040 matches</span>
+              <div class="kpi-big"><b data-count="0.2014" data-dec="4">0</b><i>vs baseline 0.2350</i></div>
+              <span class="kpi-delta">▲ lower is better · 13 / 13 pre-registered hypotheses supported</span>
+            </div>
+            <div class="kpi" data-r style="--d:.2s">
+              <span class="kpi-k">Accuracy · argmax</span>
+              <div class="kpi-big sm"><b data-count="53.78" data-dec="2" data-suf="%">0%</b><i>43.95% baseline</i></div>
+            </div>
+            <div class="kpi" data-r style="--d:.26s">
+              <span class="kpi-k">Log loss</span>
+              <div class="kpi-big sm"><b data-count="0.9744" data-dec="4">0</b><i>1.0701 baseline</i></div>
+            </div>
+          </div>
+
+          <div class="card rps-card" data-r style="--d:.3s">
+            <div class="bars-head">
+              <span class="card-tag">Final-test RPS · lower is better</span>
+              <span class="legend"><i class="lg-ppo"></i>ours <i class="lg-base"></i>baseline <i class="lg-gold"></i>market</span>
+            </div>
+            <div class="rps-rows">
+              <div class="rps-row bench"><span class="rps-name">Bet365 implied · benchmark</span><div class="rps-track"><i style="--w:.132;--d:.5s"></i></div><b>0.1966</b></div>
+              <div class="rps-row win"><span class="rps-name">Our ensemble · simple average</span><div class="rps-track"><i style="--w:.228;--d:.56s"></i></div><b>0.2014</b></div>
+              <div class="rps-row"><span class="rps-name">Logistic Regression</span><div class="rps-track"><i style="--w:.254;--d:.62s"></i></div><b>0.2027</b></div>
+              <div class="rps-row"><span class="rps-name">Random Forest</span><div class="rps-track"><i style="--w:.264;--d:.68s"></i></div><b>0.2032</b></div>
+              <div class="rps-row"><span class="rps-name">Elo + ordered logit</span><div class="rps-track"><i style="--w:.266;--d:.74s"></i></div><b>0.2033</b></div>
+              <div class="rps-row"><span class="rps-name">LightGBM</span><div class="rps-track"><i style="--w:.28;--d:.8s"></i></div><b>0.2040</b></div>
+              <div class="rps-row"><span class="rps-name">Dixon-Coles · exp_h1</span><div class="rps-track"><i style="--w:.324;--d:.86s"></i></div><b>0.2062</b></div>
+              <div class="rps-row base"><span class="rps-name">Baseline · historical frequencies</span><div class="rps-track"><i style="--w:.9;--d:.92s"></i></div><b>0.2350</b></div>
+            </div>
+            <div class="rps-axis"><span></span><div class="ticks"><span>0.190</span><span>0.200</span><span>0.210</span><span>0.220</span><span>0.230</span><span>0.240</span></div><span></span></div>
+            <p class="rps-note">Axis starts at 0.190 so the gaps are visible · pooled over 3,040 held-out matches, 2018/19–2025/26 walk-forward.</p>
+          </div>
+        </div>
+
+        <div class="s07-right">
+          <div class="card table-card" data-r style="--d:.22s">
+            <span class="card-tag">Quantitative comparison · pooled over 3,040 matches</span>
+            <table class="res-table res-compact">
+              <thead><tr><th>Method</th><th>RPS</th><th>LogLoss</th><th>Acc</th></tr></thead>
+              <tbody>
+                <tr class="row-bench"><td>Bet365 implied · benchmark</td><td>0.1966</td><td>0.9594</td><td>55.00%</td></tr>
+                <tr class="row-ours"><td>Our ensemble · simple average</td><td class="win">0.2014</td><td>0.9744</td><td class="win">53.78%</td></tr>
+                <tr><td>Logistic Regression</td><td>0.2027</td><td>0.9804</td><td>53.59%</td></tr>
+                <tr><td>Random Forest</td><td>0.2032</td><td>0.9800</td><td>52.99%</td></tr>
+                <tr><td>Elo + ordered logit</td><td>0.2033</td><td>0.9799</td><td>53.09%</td></tr>
+                <tr><td>LightGBM</td><td>0.2040</td><td>0.9844</td><td>53.36%</td></tr>
+                <tr><td>Dixon-Coles · exp_h1</td><td>0.2062</td><td>0.9883</td><td>52.01%</td></tr>
+                <tr><td>Baseline · expanding frequencies</td><td>0.2350</td><td>1.0701</td><td>43.95%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card cmp-card" data-r style="--d:.34s">
+            <span class="card-tag">Paired bootstrap · 95% CI · 2,000 resamples</span>
+            <div class="comparisons">
+              <div class="cmp good"><b>Ensemble − Elo (best single)</b><em>−0.00188</em><span>CI [−0.00317, −0.00056] · beats it in 7 / 8 seasons</span></div>
+              <div class="cmp bad"><b>Ensemble − Bet365 (benchmark)</b><em>+0.00480</em><span>CI [+0.00324, +0.00638] · market ahead in 7 / 8 seasons</span></div>
+              <div class="cmp good"><b>Ensemble − baseline</b><em>−0.0335</em><span>0.2350 → 0.2014 RPS · accuracy 43.95% → 53.78%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Source: reports/final_report.md — locked final test 2018/19–2025/26, hash-pinned · all 13 pre-registered hypotheses supported</span>
+        <span class="s-ghost">07</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 08 · ANALYSIS ══════════════════════════ -->
+    <section class="slide s08" id="s8" data-title="Analysis">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>08</b><i></i><span>Analysis</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">Recency is <em>model-specific</em> — and the staleness is real.</h2>
+      </header>
+
+      <div class="s-body s08-body">
+        <div class="s08-grid">
+          <article class="an-col ok" data-r style="--d:.12s">
+            <header><i class="an-ico">✓</i><h3>Successes</h3></header>
+            <ul>
+              <li><b>Ensemble wins.</b> <span>0.2014 RPS beats the best single model (Elo, 0.2033) by −0.00188; CI excludes zero, 7 / 8 seasons (H1).</span></li>
+              <li><b>Recency helps statistics, not ML.</b> <span>exp_h1 lifts Dixon-Coles 0.2129 → 0.2062 (−0.00666, H3) while ML models degrade: LogReg +0.00167, RF +0.00202, LightGBM +0.00262 (H4).</span></li>
+              <li><b>Verbalised confidence is honest.</b> <span>max_prob vs per-match error: Spearman −0.471, 8 / 8 seasons (H7a); top-20% confident picks reach 74.18% accuracy.</span></li>
+              <li><b>Frozen ML barely notices drift.</b> <span>no multi-season decay over h ≥ 2 — all CIs contain zero (H5b).</span></li>
+            </ul>
+          </article>
+
+          <article class="an-col bad" data-r style="--d:.22s">
+            <header><i class="an-ico">✕</i><h3>Failures</h3></header>
+            <ul>
+              <li><b>The market is still ahead.</b> <span>Bet365 0.1966 vs 0.2014 RPS → gap +0.00480, CI [+0.00324, +0.00638], market better in 7 / 8 seasons (H2).</span></li>
+              <li><b>Frozen Dixon-Coles goes stale.</b> <span>+0.00305 RPS for horizons h ≥ 2 vs retrained walk-forward, 7 / 7 seasons (H5a) — parameter models need refitting.</span></li>
+              <li><b>Temperature scaling rejected.</b> <span>+0.00013 log loss, CI [−0.00070, +0.00095] — no calibration gain (H6).</span></li>
+              <li><b>Draws stay hard.</b> <span>53.78% accuracy but macro-F1 0.3944 — models rarely pick the draw; disagreement adds nothing (H7b).</span></li>
+            </ul>
+            <div class="fail-meter">
+              <span class="fm-k">Pre-registered hypotheses supported</span>
+              <div class="fm-track"><i style="--w:1"></i></div>
+              <span class="fm-v">13/13</span>
+            </div>
+          </article>
+
+          <article class="an-col lim" data-r style="--d:.32s">
+            <header><i class="an-ico">!</i><h3>Limitations</h3></header>
+            <ul>
+              <li><b>Aggregate box-score data only.</b> <span>goals, shots and shots on target — no lineups, injuries, xG event streams or player-level data.</span></li>
+              <li><b>No market information by design.</b> <span>odds are quarantined, so the model cannot see what the market knows — it can only be measured against it.</span></li>
+              <li><b>Evaluation assumptions.</b> <span>match-level bootstrap treats fixtures as independent and understates uncertainty from within-season team correlation.</span></li>
+              <li><b>Drift stress &amp; coverage.</b> <span>2019/20 (COVID) and 2020/21 (no crowds) are drift stress seasons; Pinnacle covers only 210 / 380 matches in 2025/26.</span></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="s08-note" data-r style="--d:.42s">
+          <span class="card-tag">What we'd change next</span>
+          <p>Feed the models richer information the market already prices — xG event data, lineups and availability — and re-test the recency rule per model family instead of one kernel for all.</p>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">All findings from reports/final_report.md (3,040 locked test matches) and app/evidence_numbers.json · 13 / 13 hypotheses supported</span>
+        <span class="s-ghost">08</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 09 · DEMO ══════════════════════════ -->
+    <section class="slide s09" id="s9" data-title="Demo">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>09</b><i></i><span>Demo</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">The working system — website, dashboard, <em>live</em> forward test.</h2>
+      </header>
+
+      <div class="s-body s09-body">
+        <div class="s09-grid">
+          <figure class="shot shot-main" data-r style="--d:.14s">
+            <div class="img-frame">
+              <img class="img-cover pos-top" src="assets/01-hero.png" alt="EPL Prob website hero: night stadium with the title 'Predicting the Premier League, three probabilities at a time' and headline numbers">
+            </div>
+            <figcaption><b>Project website — web/ (Three.js night stadium, zero-build, deployed on Vercel)</b>Scroll-driven shot cinematic, live 2026/27 snapshot and headline numbers read from <span class="mono">site_data.json</span>.</figcaption>
+          </figure>
+
+          <div class="s09-side">
+            <figure class="shot" data-r style="--d:.24s">
+              <div class="img-frame">
+                <img class="img-cover pos-mid" src="assets/06-poisson-playground.png" alt="Interactive Dixon-Coles Poisson playground with scoring-rate sliders and scoreline grid">
+              </div>
+              <figcaption><b>Poisson playground</b>drag λ<sub>home</sub>, λ<sub>away</sub> and ρ → live scoreline grid.</figcaption>
+            </figure>
+            <figure class="shot" data-r style="--d:.32s">
+              <div class="img-frame">
+                <img class="img-cover pos-low" src="assets/09-benchmark.png" alt="Benchmark page: leaderboard of final-test RPS and the verdict versus Bet365">
+              </div>
+              <figcaption><b>Benchmark page</b>final-test leaderboard and the gap to Bet365.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="demo-strip" data-r style="--d:.4s">
+          <div><b>Website</b><span><span class="mono">web/</span> · Three.js stadium · live JSON snapshot · Vercel</span></div>
+          <div><b>Streamlit dashboard</b><span><span class="mono">app/streamlit_app.py</span> · read-only · verified vs unverified batches</span></div>
+          <div><b>Live forward test</b><span>GitHub Actions 09:00 / 15:00 UTC · 60-min kickoff gate · append-only</span></div>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">Screenshots: the team's own web app (presentation/web_screenshots/) · three.js r160 (MIT) · Streamlit (Apache-2.0) · no external imagery</span>
+        <span class="s-ghost">09</span>
+      </footer>
+    </section>
+
+    <!-- ══════════════════════════ 10 · CONCLUSION & REFERENCES ══════════════════════════ -->
+    <section class="slide s10" id="s10" data-title="Conclusion & References">
+      <header class="s-head">
+        <div class="s-kicker" data-r><b>10</b><i></i><span>Conclusion &amp; references</span></div>
+        <h2 class="s-title" data-r style="--d:.06s">Honest probabilities, a real <em>ceiling</em>, and what comes next.</h2>
+      </header>
+
+      <div class="s-body s10-body">
+        <div class="s10-left">
+          <span class="card-tag" data-r>Key findings</span>
+          <div class="finding" data-r style="--d:.12s">
+            <b>01</b>
+            <p><strong>0.2014 RPS</strong> — the simple-average ensemble beats all five base learners and the 0.2350 baseline; Elo (0.2033) is the best single model.</p>
+          </div>
+          <div class="finding" data-r style="--d:.2s">
+            <b>02</b>
+            <p><strong>Recency is model-specific</strong> — exp_h1 helps Dixon-Coles by −0.00666 RPS but hurts every ML model; frozen Dixon-Coles decays +0.00305 at h ≥ 2 while frozen ML holds.</p>
+          </div>
+          <div class="finding" data-r style="--d:.28s">
+            <b>03</b>
+            <p><strong>The market is the ceiling</strong> — Bet365 implied odds score 0.1966, ahead by +0.00480 RPS (7 / 8 seasons). All 13 pre-registered hypotheses were supported.</p>
+          </div>
+
+          <div class="scoreboard" data-r style="--d:.36s" aria-label="Final score summary">
+            <span class="sb-team"><b>Our ensemble</b><i>simple average · 5 learners</i></span>
+            <span class="sb-score"><b>0.2014</b><em>:</em><b>0.1966</b></span>
+            <span class="sb-team right"><b>Bet365 implied</b><i>benchmark · never a feature</i></span>
+            <span class="sb-tag">FINAL TEST · POOLED RPS · LOWER IS BETTER</span>
+          </div>
+
+          <div class="future" data-r style="--d:.42s">
+            <span class="card-tag">Future work</span>
+            <div class="chips">
+              <span class="chip">xG event streams</span><span class="chip">Lineups &amp; injuries</span>
+              <span class="chip">Hierarchical Bayesian strength</span><span class="chip">Neural sequence models</span>
+              <span class="chip">In-play odds benchmark</span><span class="chip">More leagues</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="s10-right card refs-card" data-r style="--d:.18s">
+          <span class="card-tag">References &amp; credits</span>
+          <ol class="refs">
+            <li>football-data.co.uk — English Premier League results, shots and odds, <em>E0.csv</em>, seasons 2000/01–2025/26 (public data).</li>
+            <li>Dixon, M. &amp; Coles, S. (1997). <em>Modelling Association Football Scores and Inefficiencies in the Football Betting Market.</em> JRSS-C 46(2), 265–280.</li>
+            <li>Elo, A. (1978). <em>The Rating of Chessplayers, Past and Present.</em> Arco Press.</li>
+            <li>Hvattum, L. &amp; Arntzen, H. (2010). <em>Using ELO ratings for match result prediction in association football.</em> Int. J. Forecasting 26(3), 460–470.</li>
+            <li>Maher, M. (1982). <em>Modelling association football scores.</em> Statistica Neerlandica 36(3), 109–118.</li>
+            <li>Gneiting, T. &amp; Raftery, A. (2007). <em>Strictly proper scoring rules, prediction, and estimation.</em> JASA 102(477), 359–378.</li>
+            <li>Ke, G. et al. (2017). <em>LightGBM: A highly efficient gradient boosting decision tree.</em> NeurIPS 30.</li>
+            <li>Pedregosa, F. et al. (2011). <em>Scikit-learn: Machine Learning in Python.</em> JMLR 12, 2825–2830.</li>
+            <li>Tools: Streamlit (Apache-2.0) · three.js r160 (MIT) · Altair (BSD-3) · GitHub Actions · Vercel.</li>
+          </ol>
+          <p class="credit-line">Screenshots (slide 9) and charts are the team's own artifacts from <span class="mono">web/</span>, <span class="mono">app/</span> and <span class="mono">reports/</span> — no external images were used.</p>
+        </div>
+      </div>
+
+      <footer class="s-foot">
+        <span class="foot-credit">EPL Prob · CS-272 Artificial Intelligence · Fall 2026 · github.com/jawadrao149/Ai-project</span>
+        <span class="s-ghost">10</span>
+      </footer>
+    </section>
+
+    </div><!-- /#deck -->
+
+    <!-- ── chrome ─────────────────────────────────────────────────── -->
+    <header id="topbar">
+      <div class="brand"><span class="brand-ball" aria-hidden="true"></span><span>EPL<i>PROB</i></span></div>
+      <div class="tb-title" id="tbTitle">01 · Title</div>
+      <div class="tb-right">
+        <button type="button" class="chip-btn" id="btnNotes" title="Speaker notes (N)">Notes</button>
+        <button type="button" class="chip-btn" id="btnFs" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
+        <span class="counter"><b id="curNum">01</b><i>/</i>10</span>
+      </div>
+    </header>
+    <div id="progress" aria-hidden="true"><i id="progFill"></i></div>
+    <nav id="dots" aria-label="Slides"></nav>
+
+    <aside id="notes" aria-hidden="true">
+      <b>Speaker notes</b>
+      <p id="notesText"></p>
+    </aside>
+
+    <div id="help" hidden>
+      <div class="help-card">
+        <button type="button" id="helpClose" aria-label="Close help">✕</button>
+        <h3>Controls</h3>
+        <dl>
+          <dt>→ · Space · Enter</dt><dd>Next slide</dd>
+          <dt>← · PageUp</dt><dd>Previous slide</dd>
+          <dt>Home / End</dt><dd>First / last slide</dd>
+          <dt>1 … 9, 0</dt><dd>Jump to slide 1 – 10</dd>
+          <dt>R</dt><dd>Replay this slide's animation</dd>
+          <dt>N</dt><dd>Speaker notes</dd>
+          <dt>H</dt><dd>Hide / show chrome</dd>
+          <dt>F</dt><dd>Fullscreen</dd>
+          <dt>P</dt><dd>Print / save as PDF</dd>
+          <dt>?</dt><dd>This panel</dd>
+        </dl>
+      </div>
+    </div>
+  </div><!-- /#stage -->
+
+  <canvas id="confetti" width="1600" height="900" aria-hidden="true"></canvas>
+</div>
+
+<script src="deck.js"></script>
+</body>
+</html>

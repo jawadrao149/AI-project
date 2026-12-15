@@ -1,0 +1,1993 @@
+{
+ "source_report": "reports/final_report.md",
+ "evidence": {
+  "source_report": "reports/final_report.md",
+  "scope": {
+   "seasons_start": "2018/19",
+   "seasons_end": "2025/26",
+   "n_seasons": "8",
+   "n_matches_formatted": "3,040",
+   "n_matches": "3040",
+   "hypotheses_tested": "13",
+   "hypotheses_supported": "13",
+   "hypotheses_inconclusive": "0",
+   "hypotheses_contradicted": "0"
+  },
+  "final_test_table": [
+   {
+    "method": "Headline Ensemble (simple_average, Uncalibrated)",
+    "role": "Headline",
+    "kernel": "simple_average",
+    "matches": "3040",
+    "rps": "0.2014",
+    "rps_full": "0.201436",
+    "log_loss": "0.9744",
+    "accuracy": "53.78%"
+   },
+   {
+    "method": "Dixon-Coles",
+    "role": "Base Learner",
+    "kernel": "exp_h1",
+    "matches": "3040",
+    "rps": "0.2062",
+    "rps_full": "0.206238",
+    "log_loss": "0.9883",
+    "accuracy": "52.01%"
+   },
+   {
+    "method": "Elo + Ordered Logit",
+    "role": "Base Learner",
+    "kernel": "none",
+    "matches": "3040",
+    "rps": "0.2033",
+    "rps_full": "0.203313",
+    "log_loss": "0.9799",
+    "accuracy": "53.09%"
+   },
+   {
+    "method": "Logistic Regression",
+    "role": "Base Learner",
+    "kernel": "full_uniform",
+    "matches": "3040",
+    "rps": "0.2027",
+    "rps_full": "0.202725",
+    "log_loss": "0.9804",
+    "accuracy": "53.59%"
+   },
+   {
+    "method": "Random Forest",
+    "role": "Base Learner",
+    "kernel": "full_uniform",
+    "matches": "3040",
+    "rps": "0.2032",
+    "rps_full": "0.203157",
+    "log_loss": "0.9800",
+    "accuracy": "52.99%"
+   },
+   {
+    "method": "LightGBM",
+    "role": "Base Learner",
+    "kernel": "full_uniform",
+    "matches": "3040",
+    "rps": "0.2040",
+    "rps_full": "0.203961",
+    "log_loss": "0.9844",
+    "accuracy": "53.36%"
+   },
+   {
+    "method": "Bet365 Implied (Pre-Match Odds)",
+    "role": "Primary Benchmark",
+    "kernel": "market",
+    "matches": "3040",
+    "rps": "0.1966",
+    "rps_full": "0.196633",
+    "log_loss": "0.9594",
+    "accuracy": "55.00%"
+   },
+   {
+    "method": "Historical Frequencies (Expanding Class Frequency)",
+    "role": "Naive Baseline",
+    "kernel": "expanding",
+    "matches": "3040",
+    "rps": "0.2350",
+    "rps_full": "0.234971",
+    "log_loss": "1.0701",
+    "accuracy": "43.95%"
+   }
+  ],
+  "findings": {
+   "ensemble_vs_elo": {
+    "rps_diff": "-0.00188",
+    "ci_95": "[-0.00317, -0.00056]",
+    "seasons_matching": "7 / 8"
+   },
+   "ensemble_vs_bet365": {
+    "rps_diff": "+0.00480",
+    "ci_95": "[+0.00324, +0.00638]",
+    "seasons_matching": "7 / 8"
+   },
+   "recency_dixon_coles": {
+    "rps_diff": "-0.00666",
+    "ci_95": "[-0.00956, -0.00370]",
+    "seasons_matching": "7 / 8"
+   },
+   "recency_ml_degradation": {
+    "logistic_regression_rps_diff": "+0.00167",
+    "random_forest_rps_diff": "+0.00202",
+    "lightgbm_rps_diff": "+0.00262"
+   },
+   "frozen_decay": {
+    "dixon_coles_uniform_rps_diff": "+0.00305",
+    "dixon_coles_uniform_ci_95": "[+0.00186, +0.00426]",
+    "dixon_coles_uniform_seasons": "7 / 7",
+    "logistic_regression_rps_diff": "+0.00030",
+    "logistic_regression_ci_95": "[-0.00001, +0.00060]",
+    "random_forest_rps_diff": "+0.00054",
+    "random_forest_ci_95": "[-0.00004, +0.00115]",
+    "lightgbm_rps_diff": "+0.00004",
+    "lightgbm_ci_95": "[-0.00104, +0.00118]"
+   },
+   "calibration": {
+    "temp_scaling_log_loss_diff": "+0.00013",
+    "temp_scaling_ci_95": "[-0.00070, +0.00095]",
+    "headline_mean_ece": "0.0226",
+    "sim_ece_95_range": "[0.0144, 0.0263]"
+   },
+   "confidence": {
+    "spearman_max_prob_rps": "-0.4710",
+    "spearman_ci_95": "[-0.5090, -0.4310]",
+    "seasons_matching": "8 / 8",
+    "accuracy_top_100": "53.78%",
+    "accuracy_top_20": "74.18%",
+    "disagreement_ols_beta": "-0.00166",
+    "disagreement_ci_95": "[-0.00600, +0.00298]"
+   }
+  }
+ },
+ "final_table": [
+  {
+   "method": "Base Learner 1: Dixon-Coles (chosen exp_h1)",
+   "model_key": "dixon_coles",
+   "kernel": "exp_h1",
+   "matches": 3040,
+   "log_loss": 0.9883,
+   "brier": 0.5882,
+   "rps": 0.2062,
+   "accuracy": 52.01,
+   "accuracy_display": "52.01%",
+   "macro_f1": 0.3836
+  },
+  {
+   "method": "Base Learner 2: Elo + Ordered Logit (none)",
+   "model_key": "elo",
+   "kernel": "none",
+   "matches": 3040,
+   "log_loss": 0.9799,
+   "brier": 0.5824,
+   "rps": 0.2033,
+   "accuracy": 53.09,
+   "accuracy_display": "53.09%",
+   "macro_f1": 0.3874
+  },
+  {
+   "method": "Base Learner 3: Logistic Regression (chosen full_uniform)",
+   "model_key": "logistic_regression",
+   "kernel": "full_uniform",
+   "matches": 3040,
+   "log_loss": 0.9804,
+   "brier": 0.5816,
+   "rps": 0.2027,
+   "accuracy": 53.59,
+   "accuracy_display": "53.59%",
+   "macro_f1": 0.3933
+  },
+  {
+   "method": "Base Learner 4: Random Forest (chosen full_uniform)",
+   "model_key": "random_forest",
+   "kernel": "full_uniform",
+   "matches": 3040,
+   "log_loss": 0.98,
+   "brier": 0.5822,
+   "rps": 0.2032,
+   "accuracy": 52.99,
+   "accuracy_display": "52.99%",
+   "macro_f1": 0.387
+  },
+  {
+   "method": "Base Learner 5: LightGBM (chosen full_uniform)",
+   "model_key": "lightgbm",
+   "kernel": "full_uniform",
+   "matches": 3040,
+   "log_loss": 0.9844,
+   "brier": 0.5844,
+   "rps": 0.204,
+   "accuracy": 53.36,
+   "accuracy_display": "53.36%",
+   "macro_f1": 0.3942
+  },
+  {
+   "method": "Kernel Comparison (H3/H5a): Dixon-Coles (full_uniform)",
+   "model_key": "dixon_coles",
+   "kernel": "full_uniform",
+   "matches": 3040,
+   "log_loss": 1.0091,
+   "brier": 0.6019,
+   "rps": 0.2129,
+   "accuracy": 51.58,
+   "accuracy_display": "51.58%",
+   "macro_f1": 0.3726
+  },
+  {
+   "method": "Kernel Comparison (H4a): Logistic Regression (exp_h1)",
+   "model_key": "logistic_regression",
+   "kernel": "exp_h1",
+   "matches": 3040,
+   "log_loss": 0.9849,
+   "brier": 0.5853,
+   "rps": 0.2044,
+   "accuracy": 53.26,
+   "accuracy_display": "53.26%",
+   "macro_f1": 0.392
+  },
+  {
+   "method": "Kernel Comparison (H4b): Random Forest (exp_h1)",
+   "model_key": "random_forest",
+   "kernel": "exp_h1",
+   "matches": 3040,
+   "log_loss": 0.9867,
+   "brier": 0.5865,
+   "rps": 0.2052,
+   "accuracy": 52.63,
+   "accuracy_display": "52.63%",
+   "macro_f1": 0.387
+  },
+  {
+   "method": "Kernel Comparison (H4c): LightGBM (exp_h1)",
+   "model_key": "lightgbm",
+   "kernel": "exp_h1",
+   "matches": 3040,
+   "log_loss": 0.9931,
+   "brier": 0.5905,
+   "rps": 0.2066,
+   "accuracy": 52.6,
+   "accuracy_display": "52.60%",
+   "macro_f1": 0.3879
+  },
+  {
+   "method": "Headline Combiner: Simple Average (simple_average, Uncalibrated)",
+   "model_key": "ensemble",
+   "kernel": "simple_average",
+   "matches": 3040,
+   "log_loss": 0.9744,
+   "brier": 0.5784,
+   "rps": 0.2014,
+   "accuracy": 53.78,
+   "accuracy_display": "53.78%",
+   "macro_f1": 0.3944
+  },
+  {
+   "method": "Ladder Combiner 2: Regularised Weighted Vote (weighted_vote)",
+   "model_key": "ensemble",
+   "kernel": "weighted_vote",
+   "matches": 3040,
+   "log_loss": 0.9742,
+   "brier": 0.5783,
+   "rps": 0.2014,
+   "accuracy": 53.65,
+   "accuracy_display": "53.65%",
+   "macro_f1": 0.3935
+  },
+  {
+   "method": "Ladder Combiner 3: Log-Odds Stacking (stack)",
+   "model_key": "ensemble",
+   "kernel": "stack",
+   "matches": 3040,
+   "log_loss": 0.9747,
+   "brier": 0.5785,
+   "rps": 0.2015,
+   "accuracy": 53.59,
+   "accuracy_display": "53.59%",
+   "macro_f1": 0.3951
+  },
+  {
+   "method": "Calibration Comparison (H6): Temp-Scaled Headline (simple_average_temp)",
+   "model_key": "ensemble",
+   "kernel": "simple_average_temp",
+   "matches": 3040,
+   "log_loss": 0.9745,
+   "brier": 0.5784,
+   "rps": 0.2015,
+   "accuracy": 53.78,
+   "accuracy_display": "53.78%",
+   "macro_f1": 0.3944
+  },
+  {
+   "method": "Baseline: Expanding Class Frequency (expanding)",
+   "model_key": "expanding_class_frequency",
+   "kernel": "expanding",
+   "matches": 3040,
+   "log_loss": 1.0701,
+   "brier": 0.6477,
+   "rps": 0.235,
+   "accuracy": 43.95,
+   "accuracy_display": "43.95%",
+   "macro_f1": 0.2035
+  },
+  {
+   "method": "Primary Benchmark: Bet365 Implied (market)",
+   "model_key": "bet365",
+   "kernel": "market",
+   "matches": 3040,
+   "log_loss": 0.9594,
+   "brier": 0.5683,
+   "rps": 0.1966,
+   "accuracy": 55.0,
+   "accuracy_display": "55.00%",
+   "macro_f1": 0.4074
+  }
+ ],
+ "season_rps": [
+  {
+   "method": "Base Learner 1: Dixon-Coles (chosen exp_h1)",
+   "kernel": "exp_h1",
+   "seasons": {
+    "2018/19": 0.1898,
+    "2019/20": 0.1996,
+    "2020/21": 0.2243,
+    "2021/22": 0.1973,
+    "2022/23": 0.2199,
+    "2023/24": 0.1922,
+    "2024/25": 0.2154,
+    "2025/26": 0.2115
+   },
+   "pooled": 0.2062
+  },
+  {
+   "method": "Base Learner 2: Elo + Ordered Logit (none)",
+   "kernel": "none",
+   "seasons": {
+    "2018/19": 0.1911,
+    "2019/20": 0.1998,
+    "2020/21": 0.2256,
+    "2021/22": 0.1975,
+    "2022/23": 0.2045,
+    "2023/24": 0.1904,
+    "2024/25": 0.2101,
+    "2025/26": 0.2076
+   },
+   "pooled": 0.2033
+  },
+  {
+   "method": "Base Learner 3: Logistic Regression (chosen full_uniform)",
+   "kernel": "full_uniform",
+   "seasons": {
+    "2018/19": 0.194,
+    "2019/20": 0.201,
+    "2020/21": 0.22,
+    "2021/22": 0.197,
+    "2022/23": 0.2036,
+    "2023/24": 0.1888,
+    "2024/25": 0.207,
+    "2025/26": 0.2104
+   },
+   "pooled": 0.2027
+  },
+  {
+   "method": "Base Learner 4: Random Forest (chosen full_uniform)",
+   "kernel": "full_uniform",
+   "seasons": {
+    "2018/19": 0.1946,
+    "2019/20": 0.2015,
+    "2020/21": 0.2205,
+    "2021/22": 0.1993,
+    "2022/23": 0.2014,
+    "2023/24": 0.1916,
+    "2024/25": 0.2072,
+    "2025/26": 0.2091
+   },
+   "pooled": 0.2032
+  },
+  {
+   "method": "Base Learner 5: LightGBM (chosen full_uniform)",
+   "kernel": "full_uniform",
+   "seasons": {
+    "2018/19": 0.1943,
+    "2019/20": 0.1999,
+    "2020/21": 0.2222,
+    "2021/22": 0.2003,
+    "2022/23": 0.2017,
+    "2023/24": 0.1938,
+    "2024/25": 0.2083,
+    "2025/26": 0.2111
+   },
+   "pooled": 0.204
+  },
+  {
+   "method": "Kernel Comparison (H3/H5a): Dixon-Coles (full_uniform)",
+   "kernel": "full_uniform",
+   "seasons": {
+    "2018/19": 0.2027,
+    "2019/20": 0.211,
+    "2020/21": 0.2247,
+    "2021/22": 0.2043,
+    "2022/23": 0.2137,
+    "2023/24": 0.2003,
+    "2024/25": 0.2327,
+    "2025/26": 0.2137
+   },
+   "pooled": 0.2129
+  },
+  {
+   "method": "Kernel Comparison (H4a): Logistic Regression (exp_h1)",
+   "kernel": "exp_h1",
+   "seasons": {
+    "2018/19": 0.1948,
+    "2019/20": 0.2028,
+    "2020/21": 0.2191,
+    "2021/22": 0.1994,
+    "2022/23": 0.2079,
+    "2023/24": 0.1922,
+    "2024/25": 0.2085,
+    "2025/26": 0.2103
+   },
+   "pooled": 0.2044
+  },
+  {
+   "method": "Kernel Comparison (H4b): Random Forest (exp_h1)",
+   "kernel": "exp_h1",
+   "seasons": {
+    "2018/19": 0.1937,
+    "2019/20": 0.2025,
+    "2020/21": 0.2258,
+    "2021/22": 0.201,
+    "2022/23": 0.2071,
+    "2023/24": 0.192,
+    "2024/25": 0.2078,
+    "2025/26": 0.2115
+   },
+   "pooled": 0.2052
+  },
+  {
+   "method": "Kernel Comparison (H4c): LightGBM (exp_h1)",
+   "kernel": "exp_h1",
+   "seasons": {
+    "2018/19": 0.192,
+    "2019/20": 0.2066,
+    "2020/21": 0.2244,
+    "2021/22": 0.2039,
+    "2022/23": 0.208,
+    "2023/24": 0.1916,
+    "2024/25": 0.2149,
+    "2025/26": 0.2111
+   },
+   "pooled": 0.2066
+  },
+  {
+   "method": "Headline Combiner: Simple Average (simple_average, Uncalibrated)",
+   "kernel": "simple_average",
+   "seasons": {
+    "2018/19": 0.1911,
+    "2019/20": 0.1982,
+    "2020/21": 0.2197,
+    "2021/22": 0.1957,
+    "2022/23": 0.2029,
+    "2023/24": 0.189,
+    "2024/25": 0.2068,
+    "2025/26": 0.2081
+   },
+   "pooled": 0.2014
+  },
+  {
+   "method": "Ladder Combiner 2: Regularised Weighted Vote (weighted_vote)",
+   "kernel": "weighted_vote",
+   "seasons": {
+    "2018/19": 0.1907,
+    "2019/20": 0.1981,
+    "2020/21": 0.2199,
+    "2021/22": 0.1953,
+    "2022/23": 0.2035,
+    "2023/24": 0.1888,
+    "2024/25": 0.2069,
+    "2025/26": 0.208
+   },
+   "pooled": 0.2014
+  },
+  {
+   "method": "Ladder Combiner 3: Log-Odds Stacking (stack)",
+   "kernel": "stack",
+   "seasons": {
+    "2018/19": 0.1895,
+    "2019/20": 0.1985,
+    "2020/21": 0.2196,
+    "2021/22": 0.1938,
+    "2022/23": 0.2083,
+    "2023/24": 0.1868,
+    "2024/25": 0.2071,
+    "2025/26": 0.2081
+   },
+   "pooled": 0.2015
+  },
+  {
+   "method": "Calibration Comparison (H6): Temp-Scaled Headline (simple_average_temp)",
+   "kernel": "simple_average_temp",
+   "seasons": {
+    "2018/19": 0.1907,
+    "2019/20": 0.1984,
+    "2020/21": 0.2205,
+    "2021/22": 0.1955,
+    "2022/23": 0.2029,
+    "2023/24": 0.1885,
+    "2024/25": 0.2072,
+    "2025/26": 0.2083
+   },
+   "pooled": 0.2015
+  },
+  {
+   "method": "Baseline: Expanding Class Frequency (expanding)",
+   "kernel": "expanding",
+   "seasons": {
+    "2018/19": 0.2381,
+    "2019/20": 0.2302,
+    "2020/21": 0.2486,
+    "2021/22": 0.2363,
+    "2022/23": 0.2275,
+    "2023/24": 0.2342,
+    "2024/25": 0.237,
+    "2025/26": 0.2278
+   },
+   "pooled": 0.235
+  },
+  {
+   "method": "Primary Benchmark: Bet365 Implied (market)",
+   "kernel": "market",
+   "seasons": {
+    "2018/19": 0.1857,
+    "2019/20": 0.1988,
+    "2020/21": 0.2137,
+    "2021/22": 0.189,
+    "2022/23": 0.199,
+    "2023/24": 0.1839,
+    "2024/25": 0.1972,
+    "2025/26": 0.2057
+   },
+   "pooled": 0.1966
+  }
+ ],
+ "decay": [
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 1,
+   "season": "2018/19",
+   "frozen": 0.1898,
+   "retrained": 0.1898,
+   "bet365": 0.1857
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 2,
+   "season": "2019/20",
+   "frozen": 0.2028,
+   "retrained": 0.1996,
+   "bet365": 0.1988
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 3,
+   "season": "2020/21",
+   "frozen": 0.2273,
+   "retrained": 0.2243,
+   "bet365": 0.2137
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 4,
+   "season": "2021/22",
+   "frozen": 0.1991,
+   "retrained": 0.1973,
+   "bet365": 0.189
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 5,
+   "season": "2022/23",
+   "frozen": 0.2198,
+   "retrained": 0.2199,
+   "bet365": 0.199
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 6,
+   "season": "2023/24",
+   "frozen": 0.2087,
+   "retrained": 0.1922,
+   "bet365": 0.1839
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 7,
+   "season": "2024/25",
+   "frozen": 0.2539,
+   "retrained": 0.2154,
+   "bet365": 0.1972
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "exp_h1",
+   "horizon": 8,
+   "season": "2025/26",
+   "frozen": 0.2316,
+   "retrained": 0.2115,
+   "bet365": 0.2057
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 1,
+   "season": "2018/19",
+   "frozen": 0.2027,
+   "retrained": 0.2027,
+   "bet365": 0.1857
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 2,
+   "season": "2019/20",
+   "frozen": 0.2128,
+   "retrained": 0.211,
+   "bet365": 0.1988
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 3,
+   "season": "2020/21",
+   "frozen": 0.226,
+   "retrained": 0.2247,
+   "bet365": 0.2137
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 4,
+   "season": "2021/22",
+   "frozen": 0.2089,
+   "retrained": 0.2043,
+   "bet365": 0.189
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 5,
+   "season": "2022/23",
+   "frozen": 0.2172,
+   "retrained": 0.2137,
+   "bet365": 0.199
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 6,
+   "season": "2023/24",
+   "frozen": 0.2024,
+   "retrained": 0.2003,
+   "bet365": 0.1839
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 7,
+   "season": "2024/25",
+   "frozen": 0.2387,
+   "retrained": 0.2327,
+   "bet365": 0.1972
+  },
+  {
+   "model": "dixon_coles",
+   "kernel": "full_uniform",
+   "horizon": 8,
+   "season": "2025/26",
+   "frozen": 0.2158,
+   "retrained": 0.2137,
+   "bet365": 0.2057
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 1,
+   "season": "2018/19",
+   "frozen": 0.1949,
+   "retrained": 0.1911,
+   "bet365": 0.1857
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 2,
+   "season": "2019/20",
+   "frozen": 0.2048,
+   "retrained": 0.1998,
+   "bet365": 0.1988
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 3,
+   "season": "2020/21",
+   "frozen": 0.2284,
+   "retrained": 0.2256,
+   "bet365": 0.2137
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 4,
+   "season": "2021/22",
+   "frozen": 0.2038,
+   "retrained": 0.1975,
+   "bet365": 0.189
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 5,
+   "season": "2022/23",
+   "frozen": 0.2197,
+   "retrained": 0.2045,
+   "bet365": 0.199
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 6,
+   "season": "2023/24",
+   "frozen": 0.2088,
+   "retrained": 0.1904,
+   "bet365": 0.1839
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 7,
+   "season": "2024/25",
+   "frozen": 0.2523,
+   "retrained": 0.2101,
+   "bet365": 0.1972
+  },
+  {
+   "model": "elo",
+   "kernel": "none",
+   "horizon": 8,
+   "season": "2025/26",
+   "frozen": 0.2307,
+   "retrained": 0.2076,
+   "bet365": 0.2057
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 1,
+   "season": "2018/19",
+   "frozen": 0.1943,
+   "retrained": 0.1943,
+   "bet365": 0.1857
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 2,
+   "season": "2019/20",
+   "frozen": 0.2009,
+   "retrained": 0.1999,
+   "bet365": 0.1988
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 3,
+   "season": "2020/21",
+   "frozen": 0.2217,
+   "retrained": 0.2222,
+   "bet365": 0.2137
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 4,
+   "season": "2021/22",
+   "frozen": 0.2002,
+   "retrained": 0.2003,
+   "bet365": 0.189
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 5,
+   "season": "2022/23",
+   "frozen": 0.2003,
+   "retrained": 0.2017,
+   "bet365": 0.199
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 6,
+   "season": "2023/24",
+   "frozen": 0.1934,
+   "retrained": 0.1938,
+   "bet365": 0.1839
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 7,
+   "season": "2024/25",
+   "frozen": 0.2093,
+   "retrained": 0.2083,
+   "bet365": 0.1972
+  },
+  {
+   "model": "lightgbm",
+   "kernel": "full_uniform",
+   "horizon": 8,
+   "season": "2025/26",
+   "frozen": 0.2119,
+   "retrained": 0.2111,
+   "bet365": 0.2057
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 1,
+   "season": "2018/19",
+   "frozen": 0.194,
+   "retrained": 0.194,
+   "bet365": 0.1857
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 2,
+   "season": "2019/20",
+   "frozen": 0.2009,
+   "retrained": 0.201,
+   "bet365": 0.1988
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 3,
+   "season": "2020/21",
+   "frozen": 0.2204,
+   "retrained": 0.22,
+   "bet365": 0.2137
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 4,
+   "season": "2021/22",
+   "frozen": 0.1973,
+   "retrained": 0.197,
+   "bet365": 0.189
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 5,
+   "season": "2022/23",
+   "frozen": 0.2032,
+   "retrained": 0.2036,
+   "bet365": 0.199
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 6,
+   "season": "2023/24",
+   "frozen": 0.1891,
+   "retrained": 0.1888,
+   "bet365": 0.1839
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 7,
+   "season": "2024/25",
+   "frozen": 0.2079,
+   "retrained": 0.207,
+   "bet365": 0.1972
+  },
+  {
+   "model": "logistic_regression",
+   "kernel": "full_uniform",
+   "horizon": 8,
+   "season": "2025/26",
+   "frozen": 0.2111,
+   "retrained": 0.2104,
+   "bet365": 0.2057
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 1,
+   "season": "2018/19",
+   "frozen": 0.1946,
+   "retrained": 0.1946,
+   "bet365": 0.1857
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 2,
+   "season": "2019/20",
+   "frozen": 0.2023,
+   "retrained": 0.2015,
+   "bet365": 0.1988
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 3,
+   "season": "2020/21",
+   "frozen": 0.2202,
+   "retrained": 0.2205,
+   "bet365": 0.2137
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 4,
+   "season": "2021/22",
+   "frozen": 0.1999,
+   "retrained": 0.1993,
+   "bet365": 0.189
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 5,
+   "season": "2022/23",
+   "frozen": 0.2003,
+   "retrained": 0.2014,
+   "bet365": 0.199
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 6,
+   "season": "2023/24",
+   "frozen": 0.1941,
+   "retrained": 0.1916,
+   "bet365": 0.1839
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 7,
+   "season": "2024/25",
+   "frozen": 0.2073,
+   "retrained": 0.2072,
+   "bet365": 0.1972
+  },
+  {
+   "model": "random_forest",
+   "kernel": "full_uniform",
+   "horizon": 8,
+   "season": "2025/26",
+   "frozen": 0.2103,
+   "retrained": 0.2091,
+   "bet365": 0.2057
+  }
+ ],
+ "hypotheses": [
+  {
+   "id": "H1",
+   "claim": "Headline simple_average ensemble outperforms best single base learner (Elo) on RPS (ensemble(simple_average) minus elo(none))",
+   "metric": "rps",
+   "direction": "negative",
+   "estimate": "-0.00188",
+   "ci": "[-0.00317, -0.00056]",
+   "status": "supported",
+   "seasons": "7 / 8"
+  },
+  {
+   "id": "H2",
+   "claim": "Bookmaker benchmark (Bet365) outperforms headline simple_average ensemble on RPS (ensemble(simple_average) minus bet365(market))",
+   "metric": "rps",
+   "direction": "positive",
+   "estimate": "+0.00480",
+   "ci": "[+0.00324, +0.00638]",
+   "status": "supported",
+   "seasons": "7 / 8"
+  },
+  {
+   "id": "H3",
+   "claim": "Exponential recency weighting (exp_h1) improves Dixon-Coles over full_uniform on RPS (dixon_coles(exp_h1) minus dixon_coles(full_uniform))",
+   "metric": "rps",
+   "direction": "negative",
+   "estimate": "-0.00666",
+   "ci": "[-0.00956, -0.00370]",
+   "status": "supported",
+   "seasons": "7 / 8"
+  },
+  {
+   "id": "H4a",
+   "claim": "Exponential recency weighting (exp_h1) degrades Logistic Regression vs full_uniform on RPS (logistic_regression(exp_h1) minus logistic_regression(full_uniform))",
+   "metric": "rps",
+   "direction": "positive",
+   "estimate": "+0.00167",
+   "ci": "[+0.00056, +0.00282]",
+   "status": "supported",
+   "seasons": "6 / 8"
+  },
+  {
+   "id": "H4b",
+   "claim": "Exponential recency weighting (exp_h1) degrades Random Forest vs full_uniform on RPS (random_forest(exp_h1) minus random_forest(full_uniform))",
+   "metric": "rps",
+   "direction": "positive",
+   "estimate": "+0.00202",
+   "ci": "[+0.00078, +0.00339]",
+   "status": "supported",
+   "seasons": "7 / 8"
+  },
+  {
+   "id": "H4c",
+   "claim": "Exponential recency weighting (exp_h1) degrades LightGBM vs full_uniform on RPS (lightgbm(exp_h1) minus lightgbm(full_uniform))",
+   "metric": "rps",
+   "direction": "positive",
+   "estimate": "+0.00262",
+   "ci": "[+0.00082, +0.00442]",
+   "status": "supported",
+   "seasons": "5 / 8"
+  },
+  {
+   "id": "H5a",
+   "claim": "Frozen Dixon-Coles (full_uniform) decays over multi-season horizons h >= 2 vs retrained walk-forward (mean over horizons h >= 2 of (frozen dixon_coles(full_uniform) RPS minus retrained walk-forward dixon_coles(full_uniform) RPS))",
+   "metric": "rps",
+   "direction": "positive",
+   "estimate": "+0.00305",
+   "ci": "[+0.00186, +0.00426]",
+   "status": "supported",
+   "seasons": "7 / 7"
+  },
+  {
+   "id": "H5b_lr",
+   "claim": "Frozen Logistic Regression (full_uniform) shows no multi-season parameter decay over horizons h >= 2 (mean over horizons h >= 2 of (frozen logistic_regression(full_uniform) RPS minus retrained walk-forward logistic_regression(full_uniform) RPS))",
+   "metric": "rps",
+   "direction": "contains_zero",
+   "estimate": "+0.00030",
+   "ci": "[-0.00001, +0.00060]",
+   "status": "supported",
+   "seasons": "7 / 7"
+  },
+  {
+   "id": "H5b_rf",
+   "claim": "Frozen Random Forest (full_uniform) shows no multi-season parameter decay over horizons h >= 2 (mean over horizons h >= 2 of (frozen random_forest(full_uniform) RPS minus retrained walk-forward random_forest(full_uniform) RPS))",
+   "metric": "rps",
+   "direction": "contains_zero",
+   "estimate": "+0.00054",
+   "ci": "[-0.00004, +0.00115]",
+   "status": "supported",
+   "seasons": "6 / 7"
+  },
+  {
+   "id": "H5b_lgbm",
+   "claim": "Frozen LightGBM (full_uniform) shows no multi-season parameter decay over horizons h >= 2 (mean over horizons h >= 2 of (frozen lightgbm(full_uniform) RPS minus retrained walk-forward lightgbm(full_uniform) RPS))",
+   "metric": "rps",
+   "direction": "contains_zero",
+   "estimate": "+0.00004",
+   "ci": "[-0.00104, +0.00118]",
+   "status": "supported",
+   "seasons": "7 / 7"
+  },
+  {
+   "id": "H6",
+   "claim": "Post-hoc temperature scaling does not improve headline ensemble log loss (ensemble(simple_average_temp) minus ensemble(simple_average))",
+   "metric": "log_loss",
+   "direction": "not_negative",
+   "estimate": "+0.00013",
+   "ci": "[-0.00070, +0.00095]",
+   "status": "supported",
+   "seasons": "5 / 8"
+  },
+  {
+   "id": "H7a",
+   "claim": "Headline max_prob correlates negatively with per-match RPS (Spearman(max_prob, per_match_rps) for ensemble(simple_average))",
+   "metric": "spearman_rho",
+   "direction": "negative",
+   "estimate": "-0.47103",
+   "ci": "[-0.50901, -0.43102]",
+   "status": "supported",
+   "seasons": "8 / 8"
+  },
+  {
+   "id": "H7b",
+   "claim": "Base-learner disagreement adds no linear information beyond max_prob in OLS for per-match RPS (OLS slope on standardised disagreement controlling for standardised max_prob)",
+   "metric": "ols_beta_disagreement",
+   "direction": "contains_zero",
+   "estimate": "-0.00166",
+   "ci": "[-0.00600, +0.00298]",
+   "status": "supported",
+   "seasons": "7 / 8"
+  }
+ ],
+ "feature_groups": [
+  {
+   "name": "Rolling 5 (all venues)",
+   "n": 21,
+   "note": "pts, gf, ga, shots, shots against, SoT, SoT against × home/away/diff"
+  },
+  {
+   "name": "Rolling 10 (all venues)",
+   "n": 21,
+   "note": "same 7 signals over a 10-match window"
+  },
+  {
+   "name": "Venue rolling 5",
+   "n": 21,
+   "note": "home-only and away-only form"
+  },
+  {
+   "name": "EWM (half-life 5 & 10)",
+   "n": 18,
+   "note": "pts, gf, ga × home/away/diff"
+  },
+  {
+   "name": "Rest days",
+   "n": 6,
+   "note": "capped at 14 plus >14d flags"
+  },
+  {
+   "name": "Cold-start",
+   "n": 6,
+   "note": "n_prior_matches and matches_since_reset"
+  },
+  {
+   "name": "Promotion flags",
+   "n": 3,
+   "note": "is_promoted home/away/diff"
+  },
+  {
+   "name": "Matchweek",
+   "n": 4,
+   "note": "home/away/diff + matchweek"
+  }
+ ],
+ "seasons": [
+  "2018/19",
+  "2019/20",
+  "2020/21",
+  "2021/22",
+  "2022/23",
+  "2023/24",
+  "2024/25",
+  "2025/26"
+ ],
+ "splits": {
+  "tune": {
+   "label": "Pre-development tuning",
+   "range": "2008/09 – 2012/13",
+   "seasons": 5,
+   "matches": 1900
+  },
+  "dev": {
+   "label": "Development (selection)",
+   "range": "2013/14 – 2017/18",
+   "seasons": 5,
+   "matches": 1900
+  },
+  "final": {
+   "label": "Locked final test",
+   "range": "2018/19 – 2025/26",
+   "seasons": 8,
+   "matches": 3040
+  }
+ },
+ "elo_config": {
+  "k_factor": 10.0,
+  "home_advantage": 0.0,
+  "season_regression": 0.2
+ },
+ "live": {
+  "meta": {
+   "as_of_utc": "2026-12-15T05:58:21Z",
+   "latest_batch_id": "batch_20261212",
+   "generated_at": "2026-12-12T14:51:05Z",
+   "commit_hash": "dfb4ccbc6d93c929cbdbc11a09a950978832d78b",
+   "latest_batch_git_commit_hash": "252514317f571005fad0a4fd8b68a1f65a52ce5a",
+   "latest_batch_first_commit_utc": "2026-12-12T14:51:05Z",
+   "latest_batch_earliest_kickoff_utc": "2026-12-12T15:00:00Z",
+   "latest_batch_verified": true,
+   "latest_batch_status": "verified",
+   "latest_batch_reason": "Verified: first git commit (2026-12-12T14:51:05Z) is strictly before earliest kickoff (2026-12-12T15:00:00Z).",
+   "latest_batch_n_fixtures": 10,
+   "latest_batch_n_played": 10,
+   "latest_batch_n_unplayed": 0,
+   "confidence_terciles": {
+    "low_upper": 0.4556254975109025,
+    "high_lower": 0.5743708389442211,
+    "n_matches": 3040,
+    "source": "data/predictions/final_ladder.parquet (ensemble / simple_average)"
+   },
+   "batches": [
+    {
+     "batch_id": "batch_20261123",
+     "generated_at": "2026-11-23T19:48:17Z",
+     "commit_hash": "c634b58426eb960800bc8f4f85577d287783a989",
+     "first_git_commit_hash": "c3a3f806d6a13e14fd4c0bef02ebd6c8c8a06e7e",
+     "n_fixtures": 1,
+     "n_played": 1,
+     "verified": false,
+     "status": "unverified",
+     "first_commit_utc": "2026-11-24T04:48:18Z",
+     "earliest_kickoff_utc": "2026-11-23T20:00:00Z",
+     "reason": "Unverified: first git commit (2026-11-24T04:48:18Z) is NOT strictly before earliest kickoff (2026-11-23T20:00:00Z)."
+    },
+    {
+     "batch_id": "batch_20261212",
+     "generated_at": "2026-12-12T14:51:05Z",
+     "commit_hash": "dfb4ccbc6d93c929cbdbc11a09a950978832d78b",
+     "first_git_commit_hash": "252514317f571005fad0a4fd8b68a1f65a52ce5a",
+     "n_fixtures": 10,
+     "n_played": 10,
+     "verified": true,
+     "status": "verified",
+     "first_commit_utc": "2026-12-12T14:51:05Z",
+     "earliest_kickoff_utc": "2026-12-12T15:00:00Z",
+     "reason": "Verified: first git commit (2026-12-12T14:51:05Z) is strictly before earliest kickoff (2026-12-12T15:00:00Z)."
+    }
+   ]
+  },
+  "scores": {
+   "as_of_utc": "2026-12-15T05:58:21Z",
+   "n_total_played_season": 150,
+   "n_verified_batches": 1,
+   "n_unverified_batches": 1,
+   "n_verified_matches_scored": 10,
+   "verified_batches": [
+    {
+     "batch_id": "batch_20261212",
+     "generated_at": "2026-12-12T14:51:05Z",
+     "commit_hash": "dfb4ccbc6d93c929cbdbc11a09a950978832d78b",
+     "first_git_commit_hash": "252514317f571005fad0a4fd8b68a1f65a52ce5a",
+     "n_fixtures": 10,
+     "n_played": 10,
+     "verified": true,
+     "status": "verified",
+     "first_commit_utc": "2026-12-12T14:51:05Z",
+     "earliest_kickoff_utc": "2026-12-12T15:00:00Z",
+     "reason": "Verified: first git commit (2026-12-12T14:51:05Z) is strictly before earliest kickoff (2026-12-12T15:00:00Z).",
+     "metrics": {
+      "headline": {
+       "n_matches": 10,
+       "rps": 0.19985620194578685,
+       "log_loss": 1.0186421197942555,
+       "brier": 0.6164486516418627,
+       "accuracy": 0.5,
+       "n_correct": 5,
+       "wilson_low": 0.236593090512564,
+       "wilson_high": 0.7634069094874361
+      },
+      "dixon_coles": {
+       "n_matches": 10,
+       "rps": 0.19536703463615707,
+       "log_loss": 1.0075334494396713,
+       "brier": 0.6127987165801378,
+       "accuracy": 0.5,
+       "n_correct": 5,
+       "wilson_low": 0.236593090512564,
+       "wilson_high": 0.7634069094874361
+      },
+      "elo": {
+       "n_matches": 10,
+       "rps": 0.19230757315303273,
+       "log_loss": 0.9997734562581491,
+       "brier": 0.6102632674190536,
+       "accuracy": 0.5,
+       "n_correct": 5,
+       "wilson_low": 0.236593090512564,
+       "wilson_high": 0.7634069094874361
+      },
+      "logistic_regression": {
+       "n_matches": 10,
+       "rps": 0.2150749441373428,
+       "log_loss": 1.0587367088742372,
+       "brier": 0.6423487708736184,
+       "accuracy": 0.4,
+       "n_correct": 4,
+       "wilson_low": 0.16818032970623614,
+       "wilson_high": 0.6873262302663417
+      },
+      "random_forest": {
+       "n_matches": 10,
+       "rps": 0.20304946046085565,
+       "log_loss": 1.0214910824050674,
+       "brier": 0.6150917487038856,
+       "accuracy": 0.4,
+       "n_correct": 4,
+       "wilson_low": 0.16818032970623614,
+       "wilson_high": 0.6873262302663417
+      },
+      "lightgbm": {
+       "n_matches": 10,
+       "rps": 0.20592151398401093,
+       "log_loss": 1.039369201981413,
+       "brier": 0.6281889634036066,
+       "accuracy": 0.5,
+       "n_correct": 5,
+       "wilson_low": 0.236593090512564,
+       "wilson_high": 0.7634069094874361
+      },
+      "bet365": {
+       "n_matches": 10,
+       "rps": 0.20381264653567613,
+       "log_loss": 1.029128545147229,
+       "brier": 0.6191969299466721,
+       "accuracy": 0.5,
+       "n_correct": 5,
+       "wilson_low": 0.236593090512564,
+       "wilson_high": 0.7634069094874361
+      },
+      "always_home": {
+       "n_matches": 10,
+       "rps": 0.43525,
+       "log_loss": 2.771183194519862,
+       "brier": 1.1645999999999999,
+       "accuracy": 0.4,
+       "n_correct": 4,
+       "wilson_low": 0.16818032970623614,
+       "wilson_high": 0.6873262302663417
+      },
+      "expanding_class_frequency": {
+       "n_matches": 10,
+       "rps": 0.2265909747371524,
+       "log_loss": 1.0974931536286632,
+       "brier": 0.665803144210581,
+       "accuracy": 0.4,
+       "n_correct": 4,
+       "wilson_low": 0.16818032970623614,
+       "wilson_high": 0.6873262302663417
+      }
+     }
+    }
+   ],
+   "unverified_batches": [
+    {
+     "batch_id": "batch_20261123",
+     "generated_at": "2026-11-23T19:48:17Z",
+     "commit_hash": "c634b58426eb960800bc8f4f85577d287783a989",
+     "first_git_commit_hash": "c3a3f806d6a13e14fd4c0bef02ebd6c8c8a06e7e",
+     "n_fixtures": 1,
+     "n_played": 1,
+     "verified": false,
+     "status": "unverified",
+     "first_commit_utc": "2026-11-24T04:48:18Z",
+     "earliest_kickoff_utc": "2026-11-23T20:00:00Z",
+     "reason": "Unverified: first git commit (2026-11-24T04:48:18Z) is NOT strictly before earliest kickoff (2026-11-23T20:00:00Z)."
+    }
+   ],
+   "cumulative_metrics": {
+    "headline": {
+     "n_matches": 10,
+     "rps": 0.19985620194578685,
+     "log_loss": 1.0186421197942555,
+     "brier": 0.6164486516418627,
+     "accuracy": 0.5,
+     "n_correct": 5,
+     "wilson_low": 0.236593090512564,
+     "wilson_high": 0.7634069094874361
+    },
+    "dixon_coles": {
+     "n_matches": 10,
+     "rps": 0.19536703463615707,
+     "log_loss": 1.0075334494396713,
+     "brier": 0.6127987165801378,
+     "accuracy": 0.5,
+     "n_correct": 5,
+     "wilson_low": 0.236593090512564,
+     "wilson_high": 0.7634069094874361
+    },
+    "elo": {
+     "n_matches": 10,
+     "rps": 0.19230757315303273,
+     "log_loss": 0.9997734562581491,
+     "brier": 0.6102632674190536,
+     "accuracy": 0.5,
+     "n_correct": 5,
+     "wilson_low": 0.236593090512564,
+     "wilson_high": 0.7634069094874361
+    },
+    "logistic_regression": {
+     "n_matches": 10,
+     "rps": 0.2150749441373428,
+     "log_loss": 1.0587367088742372,
+     "brier": 0.6423487708736184,
+     "accuracy": 0.4,
+     "n_correct": 4,
+     "wilson_low": 0.16818032970623614,
+     "wilson_high": 0.6873262302663417
+    },
+    "random_forest": {
+     "n_matches": 10,
+     "rps": 0.20304946046085565,
+     "log_loss": 1.0214910824050674,
+     "brier": 0.6150917487038856,
+     "accuracy": 0.4,
+     "n_correct": 4,
+     "wilson_low": 0.16818032970623614,
+     "wilson_high": 0.6873262302663417
+    },
+    "lightgbm": {
+     "n_matches": 10,
+     "rps": 0.20592151398401093,
+     "log_loss": 1.039369201981413,
+     "brier": 0.6281889634036066,
+     "accuracy": 0.5,
+     "n_correct": 5,
+     "wilson_low": 0.236593090512564,
+     "wilson_high": 0.7634069094874361
+    },
+    "bet365": {
+     "n_matches": 10,
+     "rps": 0.20381264653567613,
+     "log_loss": 1.029128545147229,
+     "brier": 0.6191969299466721,
+     "accuracy": 0.5,
+     "n_correct": 5,
+     "wilson_low": 0.236593090512564,
+     "wilson_high": 0.7634069094874361
+    },
+    "always_home": {
+     "n_matches": 10,
+     "rps": 0.43525,
+     "log_loss": 2.771183194519862,
+     "brier": 1.1645999999999999,
+     "accuracy": 0.4,
+     "n_correct": 4,
+     "wilson_low": 0.16818032970623614,
+     "wilson_high": 0.6873262302663417
+    },
+    "expanding_class_frequency": {
+     "n_matches": 10,
+     "rps": 0.2265909747371524,
+     "log_loss": 1.0974931536286632,
+     "brier": 0.665803144210581,
+     "accuracy": 0.4,
+     "n_correct": 4,
+     "wilson_low": 0.16818032970623614,
+     "wilson_high": 0.6873262302663417
+    }
+   },
+   "bet365_comparison": {
+    "headline": {
+     "n_matches": 10,
+     "rps": 0.19985620194578685,
+     "log_loss": 1.0186421197942555,
+     "brier": 0.6164486516418627,
+     "accuracy": 0.5,
+     "n_correct": 5,
+     "wilson_low": 0.236593090512564,
+     "wilson_high": 0.7634069094874361
+    },
+    "bet365": {
+     "n_matches": 10,
+     "rps": 0.20381264653567613,
+     "log_loss": 1.029128545147229,
+     "brier": 0.6191969299466721,
+     "accuracy": 0.5,
+     "n_correct": 5,
+     "wilson_low": 0.236593090512564,
+     "wilson_high": 0.7634069094874361
+    },
+    "bootstrap_headline_minus_bet365_rps": {
+     "n_paired_matches": 10,
+     "sufficient_sample": false,
+     "message": "sample too small for an interval",
+     "mean_diff": null,
+     "ci_low": null,
+     "ci_high": null
+    }
+   }
+  },
+  "upcoming": [
+   {
+    "match_id": "EPL_2627_20261212_Fulham_Brentford",
+    "date": "2026-12-12",
+    "time": "15:00",
+    "kickoff_uk": "2026-12-12 15:00 GMT (UK time)",
+    "home_team": "Fulham",
+    "away_team": "Brentford",
+    "ensemble": [
+     0.40075545136330176,
+     0.279907706511645,
+     0.31933684212505326
+    ],
+    "models": {
+     "dixon_coles": [
+      0.3823323722744632,
+      0.2747984290479014,
+      0.3428691986776355
+     ],
+     "elo": [
+      0.3679087396232431,
+      0.29040962077572385,
+      0.34168163960103304
+     ],
+     "logistic_regression": [
+      0.4574733557290015,
+      0.26541896549523764,
+      0.2771076787757609
+     ],
+     "random_forest": [
+      0.3821080907230971,
+      0.28800957021350787,
+      0.32988233906339515
+     ],
+     "lightgbm": [
+      0.4139546984667039,
+      0.2809019470258543,
+      0.30514335450744184
+     ]
+    },
+    "max_prob": 0.40075545136330176,
+    "disagreement": 0.02918756418323134,
+    "most_likely": "H",
+    "confidence_label": "Low",
+    "b365": [
+     0.306420233463035,
+     0.2714007782101167,
+     0.42217898832684825
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261212_Ipswich_Newcastle",
+    "date": "2026-12-12",
+    "time": "15:00",
+    "kickoff_uk": "2026-12-12 15:00 GMT (UK time)",
+    "home_team": "Ipswich",
+    "away_team": "Newcastle",
+    "ensemble": [
+     0.2646940296335543,
+     0.26407391943952085,
+     0.47123205092692483
+    ],
+    "models": {
+     "dixon_coles": [
+      0.1640235979623344,
+      0.21262900897236542,
+      0.6233473930653002
+     ],
+     "elo": [
+      0.28195919561464566,
+      0.28322865348204246,
+      0.4348121509033119
+     ],
+     "logistic_regression": [
+      0.2421376350994832,
+      0.27290896388972274,
+      0.4849534010107941
+     ],
+     "random_forest": [
+      0.3138528554365505,
+      0.2702853388090361,
+      0.4158618057544134
+     ],
+     "lightgbm": [
+      0.3214968640547577,
+      0.28131763204443777,
+      0.3971855039008045
+     ]
+    },
+    "max_prob": 0.47123205092692483,
+    "disagreement": 0.06810168577893824,
+    "most_likely": "A",
+    "confidence_label": "Medium",
+    "b365": [
+     0.2522231204527081,
+     0.26273241713823764,
+     0.48504446240905413
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261212_Liverpool_Leeds",
+    "date": "2026-12-12",
+    "time": "15:00",
+    "kickoff_uk": "2026-12-12 15:00 GMT (UK time)",
+    "home_team": "Liverpool",
+    "away_team": "Leeds",
+    "ensemble": [
+     0.5700668561378841,
+     0.23837865052785517,
+     0.19155449333426075
+    ],
+    "models": {
+     "dixon_coles": [
+      0.6286468223770625,
+      0.20832717969216275,
+      0.16302599793077474
+     ],
+     "elo": [
+      0.6228820566482991,
+      0.22249683868298173,
+      0.15462110466871923
+     ],
+     "logistic_regression": [
+      0.5664137992652672,
+      0.2477380114904067,
+      0.185848189244326
+     ],
+     "random_forest": [
+      0.48524254350211765,
+      0.28192093907380644,
+      0.2328365174240759
+     ],
+     "lightgbm": [
+      0.547149058896674,
+      0.23141028369991806,
+      0.22144065740340788
+     ]
+    },
+    "max_prob": 0.5700668561378841,
+    "disagreement": 0.047093000883411715,
+    "most_likely": "H",
+    "confidence_label": "Medium",
+    "b365": [
+     0.5125,
+     0.25625,
+     0.23125000000000004
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261212_ManCity_Chelsea",
+    "date": "2026-12-12",
+    "time": "17:30",
+    "kickoff_uk": "2026-12-12 17:30 GMT (UK time)",
+    "home_team": "Man City",
+    "away_team": "Chelsea",
+    "ensemble": [
+     0.5771072425256542,
+     0.23085968909664517,
+     0.1920330683777007
+    ],
+    "models": {
+     "dixon_coles": [
+      0.6258477118431918,
+      0.216244685640941,
+      0.15790760251586727
+     ],
+     "elo": [
+      0.6531630271580231,
+      0.2085963160761091,
+      0.1382406567658678
+     ],
+     "logistic_regression": [
+      0.5253563542042587,
+      0.251525719980094,
+      0.22311792581564718
+     ],
+     "random_forest": [
+      0.5219255330127577,
+      0.2498670258129095,
+      0.2282074411743328
+     ],
+     "lightgbm": [
+      0.5592435864100391,
+      0.22806469797317233,
+      0.21269171561678857
+     ]
+    },
+    "max_prob": 0.5771072425256542,
+    "disagreement": 0.05047749980465725,
+    "most_likely": "H",
+    "confidence_label": "High",
+    "b365": [
+     0.5878712871287128,
+     0.21163366336633663,
+     0.2004950495049505
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261213_Arsenal_Bournemouth",
+    "date": "2026-12-13",
+    "time": "14:00",
+    "kickoff_uk": "2026-12-13 14:00 GMT (UK time)",
+    "home_team": "Arsenal",
+    "away_team": "Bournemouth",
+    "ensemble": [
+     0.5950307261008764,
+     0.22317469264220582,
+     0.18179458125691772
+    ],
+    "models": {
+     "dixon_coles": [
+      0.6510588811934465,
+      0.2183350160259976,
+      0.1306061027805559
+     ],
+     "elo": [
+      0.6817694006241277,
+      0.19464697968203365,
+      0.12358361969383867
+     ],
+     "logistic_regression": [
+      0.5871487778939234,
+      0.22909954770442384,
+      0.18375167440165285
+     ],
+     "random_forest": [
+      0.5094933487800796,
+      0.25530986724840254,
+      0.23519678397151783
+     ],
+     "lightgbm": [
+      0.545683222012805,
+      0.21848205255017164,
+      0.2358347254370234
+     ]
+    },
+    "max_prob": 0.5950307261008765,
+    "disagreement": 0.05804525986473539,
+    "most_likely": "H",
+    "confidence_label": "High",
+    "b365": [
+     0.6008782066096602,
+     0.2418919959941453,
+     0.15722979739619442
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261213_Brighton_Everton",
+    "date": "2026-12-13",
+    "time": "14:00",
+    "kickoff_uk": "2026-12-13 14:00 GMT (UK time)",
+    "home_team": "Brighton",
+    "away_team": "Everton",
+    "ensemble": [
+     0.5415039879623433,
+     0.25108553136899026,
+     0.20741048066866638
+    ],
+    "models": {
+     "dixon_coles": [
+      0.4619355632672251,
+      0.28474754554411463,
+      0.25331689118866024
+     ],
+     "elo": [
+      0.5336516580032538,
+      0.2574896215116835,
+      0.20885872048506282
+     ],
+     "logistic_regression": [
+      0.5854846382746003,
+      0.2476307319678394,
+      0.16688462975756033
+     ],
+     "random_forest": [
+      0.581817151756831,
+      0.22775010491811074,
+      0.19043274332505822
+     ],
+     "lightgbm": [
+      0.5446309285098068,
+      0.23780965290320288,
+      0.21755941858699038
+     ]
+    },
+    "max_prob": 0.5415039879623433,
+    "disagreement": 0.03699808944534797,
+    "most_likely": "H",
+    "confidence_label": "Medium",
+    "b365": [
+     0.5594817432273262,
+     0.2502944640753828,
+     0.19022379269729095
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261213_Coventry_AstonVilla",
+    "date": "2026-12-13",
+    "time": "16:30",
+    "kickoff_uk": "2026-12-13 16:30 GMT (UK time)",
+    "home_team": "Coventry",
+    "away_team": "Aston Villa",
+    "ensemble": [
+     0.2748658617795457,
+     0.2794391378605351,
+     0.4456950003599193
+    ],
+    "models": {
+     "dixon_coles": [
+      0.3163065158732036,
+      0.2957917781011885,
+      0.3879017060256079
+     ],
+     "elo": [
+      0.30064013300999226,
+      0.2866457596842497,
+      0.412714107305758
+     ],
+     "logistic_regression": [
+      0.22352524831170267,
+      0.2825334739787956,
+      0.49394127770950175
+     ],
+     "random_forest": [
+      0.258397136240532,
+      0.2663345331597809,
+      0.47526833059968704
+     ],
+     "lightgbm": [
+      0.2754602754622978,
+      0.26589014437866026,
+      0.45864958015904195
+     ]
+    },
+    "max_prob": 0.4456950003599192,
+    "disagreement": 0.03704742491559165,
+    "most_likely": "A",
+    "confidence_label": "Low",
+    "b365": [
+     0.2522231204527081,
+     0.26273241713823764,
+     0.48504446240905413
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261213_CrystalPalace_ManUnited",
+    "date": "2026-12-13",
+    "time": "19:00",
+    "kickoff_uk": "2026-12-13 19:00 GMT (UK time)",
+    "home_team": "Crystal Palace",
+    "away_team": "Man United",
+    "ensemble": [
+     0.30658084584895684,
+     0.2640631202567299,
+     0.42935603389431326
+    ],
+    "models": {
+     "dixon_coles": [
+      0.331856704057528,
+      0.28032096275986007,
+      0.38782233318261194
+     ],
+     "elo": [
+      0.3202102427269462,
+      0.2890496561448547,
+      0.39074010112819907
+     ],
+     "logistic_regression": [
+      0.26099410031122305,
+      0.25210023382066443,
+      0.4869056658681124
+     ],
+     "random_forest": [
+      0.2922876733043268,
+      0.2518919372285468,
+      0.45582038946712644
+     ],
+     "lightgbm": [
+      0.3275555088447601,
+      0.24695281132972344,
+      0.42549167982551656
+     ]
+    },
+    "max_prob": 0.42935603389431326,
+    "disagreement": 0.03702765680404622,
+    "most_likely": "A",
+    "confidence_label": "Low",
+    "b365": [
+     0.3069697538981777,
+     0.250422693969566,
+     0.4426075521322562
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261213_Sunderland_NottinghamForest",
+    "date": "2026-12-13",
+    "time": "14:00",
+    "kickoff_uk": "2026-12-13 14:00 GMT (UK time)",
+    "home_team": "Sunderland",
+    "away_team": "Nottingham Forest",
+    "ensemble": [
+     0.3745575229152449,
+     0.28366641000943627,
+     0.3417760670753189
+    ],
+    "models": {
+     "dixon_coles": [
+      0.3716692972368806,
+      0.3053253048089881,
+      0.3230053979541313
+     ],
+     "elo": [
+      0.44953911652834777,
+      0.28043180734841955,
+      0.2700290761232327
+     ],
+     "logistic_regression": [
+      0.3288065591576086,
+      0.27662337553560534,
+      0.3945700653067861
+     ],
+     "random_forest": [
+      0.3479164970834925,
+      0.27519407797336537,
+      0.37688942494314215
+     ],
+     "lightgbm": [
+      0.3748561445698951,
+      0.2807574843808027,
+      0.3443863710493023
+     ]
+    },
+    "max_prob": 0.3745575229152449,
+    "disagreement": 0.03749135402811578,
+    "most_likely": "H",
+    "confidence_label": "Low",
+    "b365": [
+     0.250422693969566,
+     0.3069697538981777,
+     0.4426075521322562
+    ]
+   },
+   {
+    "match_id": "EPL_2627_20261214_Hull_Tottenham",
+    "date": "2026-12-14",
+    "time": "20:00",
+    "kickoff_uk": "2026-12-14 20:00 GMT (UK time)",
+    "home_team": "Hull",
+    "away_team": "Tottenham",
+    "ensemble": [
+     0.36430273168771266,
+     0.2717258870375246,
+     0.3639713812747628
+    ],
+    "models": {
+     "dixon_coles": [
+      0.3699568536258177,
+      0.2854926612089455,
+      0.34455048516523673
+     ],
+     "elo": [
+      0.4894159077100002,
+      0.2709461299362241,
+      0.2396379623537757
+     ],
+     "logistic_regression": [
+      0.24580047836443988,
+      0.2654984635735522,
+      0.488701058062008
+     ],
+     "random_forest": [
+      0.3343972643588017,
+      0.28072600414811644,
+      0.38487673149308194
+     ],
+     "lightgbm": [
+      0.38194315437950377,
+      0.25596617632078444,
+      0.3620906692997118
+     ]
+    },
+    "max_prob": 0.36430273168771266,
+    "disagreement": 0.06336192778795217,
+    "most_likely": "H",
+    "confidence_label": "Low",
+    "b365": [
+     0.1988289561557457,
+     0.25525338965940325,
+     0.5459176541848509
+    ]
+   }
+  ]
+ }
+}
