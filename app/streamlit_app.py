@@ -541,99 +541,78 @@ def _render_hero_banner(meta: dict[str, Any], evidence: dict[str, Any]) -> None:
         else f"LIVE · {batch_id} ({'UNVERIFIED' if meta.get('latest_batch_id') else 'AWAITING FIXTURES'})"
     )
 
-    hero_html = f"""
-<div class="epl-hero">
-  <div class="epl-hero-grid">
-    <div class="epl-hero-copy">
-      <div class="epl-live-pill {pill_cls}">
-        <span class="epl-live-dot"></span>
-        <span>{pill_txt}</span>
-      </div>
-      <div class="epl-hero-title">Premier League AI Match Predictor</div>
-      <div class="epl-hero-sub">
-        Probabilistic Win / Draw / Loss forecasts powered by a frozen 5-model ensemble
-        trained on 26 seasons of match results &amp; shots — zero bookmaker odds in training.
-      </div>
-      <div class="epl-stat-strip">
-        <div class="epl-stat-chip"><strong>5</strong> Diverse AI Models</div>
-        <div class="epl-stat-chip"><strong>{n_final}</strong> Held-Out Matches</div>
-        <div class="epl-stat-chip"><strong>{h_supp}/{h_tot}</strong> Hypotheses Verified</div>
-      </div>
-    </div>
-    <div class="epl-hero-stage">
-      <svg viewBox="0 0 540 185" width="100%" height="185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated footballer kicking a football across a stadium pitch">
-        <defs>
-          <linearGradient id="pitchGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#064e3b" stop-opacity="0.35"/>
-            <stop offset="50%" stop-color="#059669" stop-opacity="0.55"/>
-            <stop offset="100%" stop-color="#064e3b" stop-opacity="0.35"/>
-          </linearGradient>
-          <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#34d399"/>
-            <stop offset="60%" stop-color="#fbbf24"/>
-            <stop offset="100%" stop-color="#818cf8"/>
-          </linearGradient>
-        </defs>
-        <!-- Pitch surface & markings -->
-        <rect x="8" y="138" width="524" height="36" rx="10" fill="url(#pitchGrad)" stroke="rgba(52,211,153,0.35)" stroke-width="1"/>
-        <line x1="22" y1="156" x2="518" y2="156" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 6"/>
-        <ellipse cx="265" cy="156" rx="44" ry="10" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
-
-        <!-- Goalpost & animated net -->
-        <g class="hero-net">
-          <path d="M 465 56 L 516 56 L 522 142 L 465 142 Z" fill="rgba(255,255,255,0.08)" stroke="rgba(226,232,240,0.45)" stroke-width="1.5"/>
-          <line x1="478" y1="56" x2="482" y2="142" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>
-          <line x1="492" y1="56" x2="497" y2="142" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>
-          <line x1="506" y1="56" x2="510" y2="142" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>
-          <line x1="465" y1="78" x2="518" y2="78" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>
-          <line x1="465" y1="100" x2="519" y2="100" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>
-          <line x1="465" y1="121" x2="520" y2="121" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>
-        </g>
-        <path d="M 465 144 L 465 54 L 518 54" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-
-        <!-- Trajectory probability arc -->
-        <path class="hero-trail" d="M 96 134 Q 268 18 492 108" fill="none" stroke="url(#arcGrad)" stroke-width="3.5" stroke-linecap="round"/>
-
-        <!-- Floating probability callout badges on pitch -->
-        <g opacity="0.92">
-          <rect x="195" y="18" width="130" height="24" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(52,211,153,0.55)" stroke-width="1"/>
-          <text x="260" y="34" text-anchor="middle" fill="#6ee7b7" font-family="sans-serif" font-size="11" font-weight="700">P(H) · P(D) · P(A)</text>
-        </g>
-
-        <!-- Stylized Footballer Silhouette -->
-        <g>
-          <!-- Shadow -->
-          <ellipse cx="64" cy="146" rx="24" ry="5" fill="rgba(0,0,0,0.45)"/>
-          <!-- Head -->
-          <circle cx="62" cy="54" r="10.5" fill="#f8fafc"/>
-          <!-- Torso (leaning dynamically into kick) -->
-          <path d="M 59 66 L 73 70 L 66 104 L 50 100 Z" fill="#10b981"/>
-          <!-- Back arm -->
-          <path d="M 56 72 L 36 86" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="round"/>
-          <!-- Front balance arm -->
-          <path d="M 70 74 L 90 66" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="round"/>
-          <!-- Planted left leg -->
-          <path d="M 55 101 L 47 125 L 44 143" fill="none" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Kicking right leg (animated swing) -->
-          <g class="hero-kick-leg">
-            <path d="M 65 102 L 77 122 L 88 138" fill="none" stroke="#34d399" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <line x1="86" y1="138" x2="96" y2="136" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round"/>
-          </g>
-        </g>
-
-        <!-- Animated Football -->
-        <g class="hero-ball">
-          <circle cx="96" cy="134" r="9.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
-          <polygon points="96,128 100,131 98.5,136 93.5,136 92,131" fill="#0f172a"/>
-          <line x1="96" y1="125" x2="96" y2="128" stroke="#0f172a" stroke-width="1.3"/>
-          <line x1="100" y1="131" x2="104" y2="130" stroke="#0f172a" stroke-width="1.3"/>
-          <line x1="92" y1="131" x2="88" y2="130" stroke="#0f172a" stroke-width="1.3"/>
-        </g>
-      </svg>
-    </div>
-  </div>
-</div>
-"""
+    hero_html = (
+        '<div class="epl-hero">'
+        '<div class="epl-hero-grid">'
+        '<div class="epl-hero-copy">'
+        f'<div class="epl-live-pill {pill_cls}"><span class="epl-live-dot"></span><span>{pill_txt}</span></div>'
+        '<div class="epl-hero-title">Premier League AI Match Predictor</div>'
+        '<div class="epl-hero-sub">'
+        'Probabilistic Win / Draw / Loss forecasts powered by a frozen 5-model ensemble '
+        'trained on 26 seasons of match results &amp; shots — zero bookmaker odds in training.'
+        '</div>'
+        '<div class="epl-stat-strip">'
+        '<div class="epl-stat-chip"><strong>5</strong> Diverse AI Models</div>'
+        f'<div class="epl-stat-chip"><strong>{n_final}</strong> Held-Out Matches</div>'
+        f'<div class="epl-stat-chip"><strong>{h_supp}/{h_tot}</strong> Hypotheses Verified</div>'
+        '</div>'
+        '</div>'
+        '<div class="epl-hero-stage">'
+        '<svg viewBox="0 0 540 185" width="100%" height="185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated footballer kicking a football across a stadium pitch">'
+        '<defs>'
+        '<linearGradient id="pitchGrad" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0%" stop-color="#064e3b" stop-opacity="0.35"/>'
+        '<stop offset="50%" stop-color="#059669" stop-opacity="0.55"/>'
+        '<stop offset="100%" stop-color="#064e3b" stop-opacity="0.35"/>'
+        '</linearGradient>'
+        '<linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0%" stop-color="#34d399"/>'
+        '<stop offset="60%" stop-color="#fbbf24"/>'
+        '<stop offset="100%" stop-color="#818cf8"/>'
+        '</linearGradient>'
+        '</defs>'
+        '<rect x="8" y="138" width="524" height="36" rx="10" fill="url(#pitchGrad)" stroke="rgba(52,211,153,0.35)" stroke-width="1"/>'
+        '<line x1="22" y1="156" x2="518" y2="156" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="6 6"/>'
+        '<ellipse cx="265" cy="156" rx="44" ry="10" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>'
+        '<g class="hero-net">'
+        '<path d="M 465 56 L 516 56 L 522 142 L 465 142 Z" fill="rgba(255,255,255,0.08)" stroke="rgba(226,232,240,0.45)" stroke-width="1.5"/>'
+        '<line x1="478" y1="56" x2="482" y2="142" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>'
+        '<line x1="492" y1="56" x2="497" y2="142" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>'
+        '<line x1="506" y1="56" x2="510" y2="142" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>'
+        '<line x1="465" y1="78" x2="518" y2="78" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>'
+        '<line x1="465" y1="100" x2="519" y2="100" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>'
+        '<line x1="465" y1="121" x2="520" y2="121" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>'
+        '</g>'
+        '<path d="M 465 144 L 465 54 L 518 54" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path class="hero-trail" d="M 96 134 Q 268 18 492 108" fill="none" stroke="url(#arcGrad)" stroke-width="3.5" stroke-linecap="round"/>'
+        '<g opacity="0.92">'
+        '<rect x="195" y="18" width="130" height="24" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(52,211,153,0.55)" stroke-width="1"/>'
+        '<text x="260" y="34" text-anchor="middle" fill="#6ee7b7" font-family="sans-serif" font-size="11" font-weight="700">P(H) · P(D) · P(A)</text>'
+        '</g>'
+        '<g>'
+        '<ellipse cx="64" cy="146" rx="24" ry="5" fill="rgba(0,0,0,0.45)"/>'
+        '<circle cx="62" cy="54" r="10.5" fill="#f8fafc"/>'
+        '<path d="M 59 66 L 73 70 L 66 104 L 50 100 Z" fill="#10b981"/>'
+        '<path d="M 56 72 L 36 86" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="round"/>'
+        '<path d="M 70 74 L 90 66" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="round"/>'
+        '<path d="M 55 101 L 47 125 L 44 143" fill="none" stroke="#e2e8f0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<g class="hero-kick-leg">'
+        '<path d="M 65 102 L 77 122 L 88 138" fill="none" stroke="#34d399" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<line x1="86" y1="138" x2="96" y2="136" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round"/>'
+        '</g>'
+        '</g>'
+        '<g class="hero-ball">'
+        '<circle cx="96" cy="134" r="9.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>'
+        '<polygon points="96,128 100,131 98.5,136 93.5,136 92,131" fill="#0f172a"/>'
+        '<line x1="96" y1="125" x2="96" y2="128" stroke="#0f172a" stroke-width="1.3"/>'
+        '<line x1="100" y1="131" x2="104" y2="130" stroke="#0f172a" stroke-width="1.3"/>'
+        '<line x1="92" y1="131" x2="88" y2="130" stroke="#0f172a" stroke-width="1.3"/>'
+        '</g>'
+        '</svg>'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
     st.markdown(hero_html, unsafe_allow_html=True)
 
 
@@ -775,7 +754,8 @@ def render_upcoming_tab(meta: dict[str, Any], upcoming_df: pd.DataFrame) -> None
 
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Latest Batch", batch_id)
-    col2.metric("Generated At (UTC)", generated_at)
+    gen_short = generated_at.replace("T", " ")[:16] + "Z" if "T" in generated_at else generated_at
+    col2.metric("Generated At (UTC)", gen_short)
     col3.metric("Model Commit", commit_hash[:10] if commit_hash != "Unknown" else "Unknown")
     col4.metric("Verification Status", "Verified" if verified else "Unverified")
 
