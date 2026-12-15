@@ -1,5 +1,5 @@
 {
-  "as_of_utc": "2026-12-13T00:47:23Z",
+  "as_of_utc": "2026-12-15T05:58:21Z",
   "latest_batch_id": "batch_20261212",
   "generated_at": "2026-12-12T14:51:05Z",
   "commit_hash": "dfb4ccbc6d93c929cbdbc11a09a950978832d78b",
@@ -10,8 +10,8 @@
   "latest_batch_status": "verified",
   "latest_batch_reason": "Verified: first git commit (2026-12-12T14:51:05Z) is strictly before earliest kickoff (2026-12-12T15:00:00Z).",
   "latest_batch_n_fixtures": 10,
-  "latest_batch_n_played": 0,
-  "latest_batch_n_unplayed": 10,
+  "latest_batch_n_played": 10,
+  "latest_batch_n_unplayed": 0,
   "confidence_terciles": {
     "low_upper": 0.4556254975109025,
     "high_lower": 0.5743708389442211,
@@ -38,7 +38,7 @@
       "commit_hash": "dfb4ccbc6d93c929cbdbc11a09a950978832d78b",
       "first_git_commit_hash": "252514317f571005fad0a4fd8b68a1f65a52ce5a",
       "n_fixtures": 10,
-      "n_played": 0,
+      "n_played": 10,
       "verified": true,
       "status": "verified",
       "first_commit_utc": "2026-12-12T14:51:05Z",
