@@ -1,10 +1,10 @@
-fetched_at_utc: '2026-12-18T15:31:04Z'
+fetched_at_utc: '2026-12-18T15:32:02Z'
 season: 2026/27
 results_source: https://www.football-data.co.uk/mmz4281/2627/E0.csv
 fixtures_source: https://www.football-data.co.uk/fixtures.csv
 auto_fetch_error: null
-saved_results_raw_csv: data/live/raw/E0_2627_20261218T153104Z.csv
-saved_fixtures_raw_csv: data/live/raw/fixtures_20261218T153104Z.csv
+saved_results_raw_csv: data/live/raw/E0_2627_20261218T153202Z.csv
+saved_fixtures_raw_csv: data/live/raw/fixtures_20261218T153202Z.csv
 results_parquet_path: data/live/results_2026_27.parquet
 results_parquet_sha256: cbde8bfc737c48ee331d2962eac069db841810cd0be63a9d82ed65ff11a032f0
 n_played_matches: 150
