@@ -1,7 +1,7 @@
 {
-  "as_of_utc": "2026-12-15T05:58:21Z",
+  "as_of_utc": "2026-12-18T15:31:16Z",
   "n_total_played_season": 150,
-  "n_verified_batches": 1,
+  "n_verified_batches": 2,
   "n_unverified_batches": 1,
   "n_verified_matches_scored": 10,
   "verified_batches": [
@@ -109,6 +109,20 @@
           "wilson_high": 0.6873262302663417
         }
       }
+    },
+    {
+      "batch_id": "batch_20261219",
+      "generated_at": "2026-12-18T15:31:15Z",
+      "commit_hash": "31729eb45fb22a6657cdf484c182dbd38be9ab62",
+      "first_git_commit_hash": "7e4181bd34074d70d50b4787bd851fff5e1d0251",
+      "n_fixtures": 10,
+      "n_played": 0,
+      "verified": true,
+      "status": "verified",
+      "first_commit_utc": "2026-12-18T15:31:15Z",
+      "earliest_kickoff_utc": "2026-12-19T12:30:00Z",
+      "reason": "Verified: first git commit (2026-12-18T15:31:15Z) is strictly before earliest kickoff (2026-12-19T12:30:00Z).",
+      "metrics": {}
     }
   ],
   "unverified_batches": [
