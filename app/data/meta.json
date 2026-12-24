@@ -1,17 +1,17 @@
 {
-  "as_of_utc": "2026-12-22T15:24:08Z",
-  "latest_batch_id": "batch_20261219",
-  "generated_at": "2026-12-18T15:31:15Z",
-  "commit_hash": "31729eb45fb22a6657cdf484c182dbd38be9ab62",
-  "latest_batch_git_commit_hash": "7e4181bd34074d70d50b4787bd851fff5e1d0251",
-  "latest_batch_first_commit_utc": "2026-12-18T15:31:15Z",
-  "latest_batch_earliest_kickoff_utc": "2026-12-19T12:30:00Z",
+  "as_of_utc": "2026-12-24T16:01:18Z",
+  "latest_batch_id": "batch_20261226",
+  "generated_at": "2026-12-24T16:01:17Z",
+  "commit_hash": "c8d9df086495b976e51cd81ab6396a02e2a9eeac",
+  "latest_batch_git_commit_hash": "4240a3d4d4522e9aa4dc3cdb7bd912790f1c3d2e",
+  "latest_batch_first_commit_utc": "2026-12-24T16:01:17Z",
+  "latest_batch_earliest_kickoff_utc": "2026-12-26T12:30:00Z",
   "latest_batch_verified": true,
   "latest_batch_status": "verified",
-  "latest_batch_reason": "Verified: first git commit (2026-12-18T15:31:15Z) is strictly before earliest kickoff (2026-12-19T12:30:00Z).",
+  "latest_batch_reason": "Verified: first git commit (2026-12-24T16:01:17Z) is strictly before earliest kickoff (2026-12-26T12:30:00Z).",
   "latest_batch_n_fixtures": 10,
-  "latest_batch_n_played": 10,
-  "latest_batch_n_unplayed": 0,
+  "latest_batch_n_played": 0,
+  "latest_batch_n_unplayed": 10,
   "confidence_terciles": {
     "low_upper": 0.4556254975109025,
     "high_lower": 0.5743708389442211,
@@ -57,6 +57,19 @@
       "first_commit_utc": "2026-12-18T15:31:15Z",
       "earliest_kickoff_utc": "2026-12-19T12:30:00Z",
       "reason": "Verified: first git commit (2026-12-18T15:31:15Z) is strictly before earliest kickoff (2026-12-19T12:30:00Z)."
+    },
+    {
+      "batch_id": "batch_20261226",
+      "generated_at": "2026-12-24T16:01:17Z",
+      "commit_hash": "c8d9df086495b976e51cd81ab6396a02e2a9eeac",
+      "first_git_commit_hash": "4240a3d4d4522e9aa4dc3cdb7bd912790f1c3d2e",
+      "n_fixtures": 10,
+      "n_played": 0,
+      "verified": true,
+      "status": "verified",
+      "first_commit_utc": "2026-12-24T16:01:17Z",
+      "earliest_kickoff_utc": "2026-12-26T12:30:00Z",
+      "reason": "Verified: first git commit (2026-12-24T16:01:17Z) is strictly before earliest kickoff (2026-12-26T12:30:00Z)."
     }
   ]
 }
