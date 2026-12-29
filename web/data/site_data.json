@@ -1198,7 +1198,7 @@
  },
  "live": {
   "meta": {
-   "as_of_utc": "2026-12-24T16:02:14Z",
+   "as_of_utc": "2026-12-29T00:05:30Z",
    "latest_batch_id": "batch_20261226",
    "generated_at": "2026-12-24T16:01:17Z",
    "commit_hash": "c8d9df086495b976e51cd81ab6396a02e2a9eeac",
@@ -1209,8 +1209,8 @@
    "latest_batch_status": "verified",
    "latest_batch_reason": "Verified: first git commit (2026-12-24T16:01:17Z) is strictly before earliest kickoff (2026-12-26T12:30:00Z).",
    "latest_batch_n_fixtures": 10,
-   "latest_batch_n_played": 0,
-   "latest_batch_n_unplayed": 10,
+   "latest_batch_n_played": 10,
+   "latest_batch_n_unplayed": 0,
    "confidence_terciles": {
     "low_upper": 0.4556254975109025,
     "high_lower": 0.5743708389442211,
@@ -1263,7 +1263,7 @@
      "commit_hash": "c8d9df086495b976e51cd81ab6396a02e2a9eeac",
      "first_git_commit_hash": "4240a3d4d4522e9aa4dc3cdb7bd912790f1c3d2e",
      "n_fixtures": 10,
-     "n_played": 0,
+     "n_played": 10,
      "verified": true,
      "status": "verified",
      "first_commit_utc": "2026-12-24T16:01:17Z",
@@ -1273,11 +1273,11 @@
    ]
   },
   "scores": {
-   "as_of_utc": "2026-12-24T16:02:14Z",
-   "n_total_played_season": 160,
+   "as_of_utc": "2026-12-29T00:05:30Z",
+   "n_total_played_season": 170,
    "n_verified_batches": 3,
    "n_unverified_batches": 1,
-   "n_verified_matches_scored": 20,
+   "n_verified_matches_scored": 30,
    "verified_batches": [
     {
      "batch_id": "batch_20261212",
@@ -1495,13 +1495,104 @@
      "commit_hash": "c8d9df086495b976e51cd81ab6396a02e2a9eeac",
      "first_git_commit_hash": "4240a3d4d4522e9aa4dc3cdb7bd912790f1c3d2e",
      "n_fixtures": 10,
-     "n_played": 0,
+     "n_played": 10,
      "verified": true,
      "status": "verified",
      "first_commit_utc": "2026-12-24T16:01:17Z",
      "earliest_kickoff_utc": "2026-12-26T12:30:00Z",
      "reason": "Verified: first git commit (2026-12-24T16:01:17Z) is strictly before earliest kickoff (2026-12-26T12:30:00Z).",
-     "metrics": {}
+     "metrics": {
+      "headline": {
+       "n_matches": 10,
+       "rps": 0.19743681651734582,
+       "log_loss": 1.0161133625514593,
+       "brier": 0.6123301546215444,
+       "accuracy": 0.6,
+       "n_correct": 6,
+       "wilson_low": 0.31267376973365824,
+       "wilson_high": 0.8318196702937638
+      },
+      "dixon_coles": {
+       "n_matches": 10,
+       "rps": 0.20632217725067004,
+       "log_loss": 1.0367802073103005,
+       "brier": 0.6334493613702616,
+       "accuracy": 0.5,
+       "n_correct": 5,
+       "wilson_low": 0.236593090512564,
+       "wilson_high": 0.7634069094874361
+      },
+      "elo": {
+       "n_matches": 10,
+       "rps": 0.2112549253095543,
+       "log_loss": 1.054653631833379,
+       "brier": 0.6436489330940114,
+       "accuracy": 0.5,
+       "n_correct": 5,
+       "wilson_low": 0.236593090512564,
+       "wilson_high": 0.7634069094874361
+      },
+      "logistic_regression": {
+       "n_matches": 10,
+       "rps": 0.18953816483450273,
+       "log_loss": 0.9882600736143129,
+       "brier": 0.5929201935455165,
+       "accuracy": 0.6,
+       "n_correct": 6,
+       "wilson_low": 0.31267376973365824,
+       "wilson_high": 0.8318196702937638
+      },
+      "random_forest": {
+       "n_matches": 10,
+       "rps": 0.19737600170854802,
+       "log_loss": 1.0185115479190516,
+       "brier": 0.6129833928413839,
+       "accuracy": 0.6,
+       "n_correct": 6,
+       "wilson_low": 0.31267376973365824,
+       "wilson_high": 0.8318196702937638
+      },
+      "lightgbm": {
+       "n_matches": 10,
+       "rps": 0.1937395744774742,
+       "log_loss": 1.0134289495712283,
+       "brier": 0.6022590010439358,
+       "accuracy": 0.6,
+       "n_correct": 6,
+       "wilson_low": 0.31267376973365824,
+       "wilson_high": 0.8318196702937638
+      },
+      "bet365": {
+       "n_matches": 10,
+       "rps": 0.20493708374416753,
+       "log_loss": 1.0460888261659358,
+       "brier": 0.6396553408361256,
+       "accuracy": 0.6,
+       "n_correct": 6,
+       "wilson_low": 0.31267376973365824,
+       "wilson_high": 0.8318196702937638
+      },
+      "always_home": {
+       "n_matches": 10,
+       "rps": 0.53225,
+       "log_loss": 3.2296799423869196,
+       "brier": 1.3586,
+       "accuracy": 0.3,
+       "n_correct": 3,
+       "wilson_low": 0.10779126740630099,
+       "wilson_high": 0.6032218525388546
+      },
+      "expanding_class_frequency": {
+       "n_matches": 10,
+       "rps": 0.24273179195568323,
+       "log_loss": 1.1411439766334044,
+       "brier": 0.6980845343724702,
+       "accuracy": 0.3,
+       "n_correct": 3,
+       "wilson_low": 0.10779126740630099,
+       "wilson_high": 0.6032218525388546
+      }
+     }
     }
    ],
    "unverified_batches": [
@@ -1521,124 +1612,124 @@
    ],
    "cumulative_metrics": {
     "headline": {
-     "n_matches": 20,
-     "rps": 0.18342173547490576,
-     "log_loss": 0.9320707891900671,
-     "brier": 0.5545163675764476,
-     "accuracy": 0.55,
-     "n_correct": 11,
-     "wilson_low": 0.34208534245034233,
-     "wilson_high": 0.7418021417443759
+     "n_matches": 30,
+     "rps": 0.18809342915571914,
+     "log_loss": 0.960084980310531,
+     "brier": 0.5737876299248134,
+     "accuracy": 0.5666666666666667,
+     "n_correct": 17,
+     "wilson_low": 0.3919730700081361,
+     "wilson_high": 0.7262251442353347
     },
     "dixon_coles": {
-     "n_matches": 20,
-     "rps": 0.17874107010911827,
-     "log_loss": 0.9126686404212423,
-     "brier": 0.5414633901212822,
-     "accuracy": 0.55,
-     "n_correct": 11,
-     "wilson_low": 0.34208534245034233,
-     "wilson_high": 0.7418021417443759
+     "n_matches": 30,
+     "rps": 0.18793477248963547,
+     "log_loss": 0.954039162717595,
+     "brier": 0.5721253805376088,
+     "accuracy": 0.5333333333333333,
+     "n_correct": 16,
+     "wilson_low": 0.36142299619873297,
+     "wilson_high": 0.6976761109230025
     },
     "elo": {
-     "n_matches": 20,
-     "rps": 0.1767751904320612,
-     "log_loss": 0.9135397492717802,
-     "brier": 0.5444237134784814,
-     "accuracy": 0.55,
-     "n_correct": 11,
-     "wilson_low": 0.34208534245034233,
-     "wilson_high": 0.7418021417443759
+     "n_matches": 30,
+     "rps": 0.18826843539122554,
+     "log_loss": 0.9605777101256465,
+     "brier": 0.577498786683658,
+     "accuracy": 0.5333333333333333,
+     "n_correct": 16,
+     "wilson_low": 0.36142299619873297,
+     "wilson_high": 0.6976761109230025
     },
     "logistic_regression": {
-     "n_matches": 20,
-     "rps": 0.19529222534605664,
-     "log_loss": 0.9643760791829251,
-     "brier": 0.5809364376473485,
-     "accuracy": 0.5,
-     "n_correct": 10,
-     "wilson_low": 0.2992980081982123,
-     "wilson_high": 0.7007019918017877
+     "n_matches": 30,
+     "rps": 0.19337420517553866,
+     "log_loss": 0.9723374106600544,
+     "brier": 0.5849310229467377,
+     "accuracy": 0.5333333333333333,
+     "n_correct": 16,
+     "wilson_low": 0.36142299619873297,
+     "wilson_high": 0.6976761109230025
     },
     "random_forest": {
-     "n_matches": 20,
-     "rps": 0.18728777465920224,
-     "log_loss": 0.9438400670664526,
-     "brier": 0.5618536085766961,
-     "accuracy": 0.5,
-     "n_correct": 10,
-     "wilson_low": 0.2992980081982123,
-     "wilson_high": 0.7007019918017877
+     "n_matches": 30,
+     "rps": 0.19065051700898417,
+     "log_loss": 0.9687305606839857,
+     "brier": 0.5788968699982585,
+     "accuracy": 0.5333333333333333,
+     "n_correct": 16,
+     "wilson_low": 0.36142299619873297,
+     "wilson_high": 0.6976761109230025
     },
     "lightgbm": {
-     "n_matches": 20,
-     "rps": 0.18935022811555602,
-     "log_loss": 0.9519725077370789,
-     "brier": 0.5663335463211537,
-     "accuracy": 0.55,
-     "n_correct": 11,
-     "wilson_low": 0.34208534245034233,
-     "wilson_high": 0.7418021417443759
+     "n_matches": 30,
+     "rps": 0.19081334356952875,
+     "log_loss": 0.9724579883484619,
+     "brier": 0.5783086978954144,
+     "accuracy": 0.5666666666666667,
+     "n_correct": 17,
+     "wilson_low": 0.3919730700081361,
+     "wilson_high": 0.7262251442353347
     },
     "bet365": {
-     "n_matches": 20,
-     "rps": 0.18884246155835388,
-     "log_loss": 0.9439674225063728,
-     "brier": 0.5619892761604802,
-     "accuracy": 0.55,
-     "n_correct": 11,
-     "wilson_low": 0.34208534245034233,
-     "wilson_high": 0.7418021417443759
+     "n_matches": 30,
+     "rps": 0.19420733562029172,
+     "log_loss": 0.9780078903928938,
+     "brier": 0.5878779643856954,
+     "accuracy": 0.5666666666666667,
+     "n_correct": 17,
+     "wilson_low": 0.3919730700081361,
+     "wilson_high": 0.7262251442353347
     },
     "always_home": {
-     "n_matches": 20,
-     "rps": 0.36274999999999996,
-     "log_loss": 2.312686446652805,
-     "brier": 0.9705999999999999,
-     "accuracy": 0.5,
-     "n_correct": 10,
-     "wilson_low": 0.2992980081982123,
-     "wilson_high": 0.7007019918017877
+     "n_matches": 30,
+     "rps": 0.4192499999999999,
+     "log_loss": 2.618350945230843,
+     "brier": 1.0999333333333332,
+     "accuracy": 0.43333333333333335,
+     "n_correct": 13,
+     "wilson_low": 0.2737748557646652,
+     "wilson_high": 0.6080269299918639
     },
     "expanding_class_frequency": {
-     "n_matches": 20,
-     "rps": 0.2207269765500845,
-     "log_loss": 1.0454007857904828,
-     "brier": 0.6289578797526375,
-     "accuracy": 0.5,
-     "n_correct": 10,
-     "wilson_low": 0.2992980081982123,
-     "wilson_high": 0.7007019918017877
+     "n_matches": 30,
+     "rps": 0.22806191501861744,
+     "log_loss": 1.0773151827381233,
+     "brier": 0.6520000979592486,
+     "accuracy": 0.43333333333333335,
+     "n_correct": 13,
+     "wilson_low": 0.2737748557646652,
+     "wilson_high": 0.6080269299918639
     }
    },
    "bet365_comparison": {
     "headline": {
-     "n_matches": 20,
-     "rps": 0.18342173547490576,
-     "log_loss": 0.9320707891900671,
-     "brier": 0.5545163675764476,
-     "accuracy": 0.55,
-     "n_correct": 11,
-     "wilson_low": 0.34208534245034233,
-     "wilson_high": 0.7418021417443759
+     "n_matches": 30,
+     "rps": 0.18809342915571914,
+     "log_loss": 0.960084980310531,
+     "brier": 0.5737876299248134,
+     "accuracy": 0.5666666666666667,
+     "n_correct": 17,
+     "wilson_low": 0.3919730700081361,
+     "wilson_high": 0.7262251442353347
     },
     "bet365": {
-     "n_matches": 20,
-     "rps": 0.18884246155835388,
-     "log_loss": 0.9439674225063728,
-     "brier": 0.5619892761604802,
-     "accuracy": 0.55,
-     "n_correct": 11,
-     "wilson_low": 0.34208534245034233,
-     "wilson_high": 0.7418021417443759
+     "n_matches": 30,
+     "rps": 0.19420733562029172,
+     "log_loss": 0.9780078903928938,
+     "brier": 0.5878779643856954,
+     "accuracy": 0.5666666666666667,
+     "n_correct": 17,
+     "wilson_low": 0.3919730700081361,
+     "wilson_high": 0.7262251442353347
     },
     "bootstrap_headline_minus_bet365_rps": {
-     "n_paired_matches": 20,
-     "sufficient_sample": false,
-     "message": "sample too small for an interval",
-     "mean_diff": null,
-     "ci_low": null,
-     "ci_high": null
+     "n_paired_matches": 30,
+     "sufficient_sample": true,
+     "message": "-0.00611 (95% CI [-0.02520, +0.01137], n=30)",
+     "mean_diff": -0.00611390646457263,
+     "ci_low": -0.025199874934282798,
+     "ci_high": 0.011365832600876327
     }
    }
   },
