@@ -1198,7 +1198,7 @@
  },
  "live": {
   "meta": {
-   "as_of_utc": "2026-12-29T16:53:58Z",
+   "as_of_utc": "2026-12-29T16:54:50Z",
    "latest_batch_id": "batch_20261229",
    "generated_at": "2026-12-29T16:53:57Z",
    "commit_hash": "bf0e64b265792e9d0ef7f6703b62b752c6cf9963",
@@ -1286,7 +1286,7 @@
    ]
   },
   "scores": {
-   "as_of_utc": "2026-12-29T16:53:58Z",
+   "as_of_utc": "2026-12-29T16:54:50Z",
    "n_total_played_season": 170,
    "n_verified_batches": 4,
    "n_unverified_batches": 1,
