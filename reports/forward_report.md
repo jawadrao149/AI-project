@@ -2,7 +2,7 @@
 
 ## Scope, Small-Sample Warning & Verification Summary
 - **Exploratory Status (`configs/live/forward_protocol.yaml`):** This forward test evaluates the frozen Phase 7 pipeline on live `2026/27` fixtures predicted and committed prior to kickoff. It is strictly **exploratory** and outside the pre-registered final test (`2018/19`–`2025/26`).
-- **Plain Statement on Sample Size:** Only **`40` played match(es)** across **`4` verified pre-kickoff batch(es)** have been scored so far (out of `180` total played `2026/27` matches currently in `data/live/results_2026_27.parquet`). This sample is very small; single-match outcomes carry large sampling variance and no confirmatory claim is made.
+- **Plain Statement on Sample Size:** Only **`40` played match(es)** across **`5` verified pre-kickoff batch(es)** have been scored so far (out of `180` total played `2026/27` matches currently in `data/live/results_2026_27.parquet`). This sample is very small; single-match outcomes carry large sampling variance and no confirmatory claim is made.
 - **Paired Bootstrap 95% Interval (`Headline minus Bet365` RPS, $N = 40 \ge 30$):** `+0.00573 (95% CI [-0.01197, +0.02242], n=40)`.
 
 ---
@@ -15,6 +15,7 @@
 | **`batch_20261219`** | `data/live/forward_predictions/batch_20261219.csv` | `10` | `10` | `2026-12-18T15:31:15Z` | `2026-12-19T12:30:00Z` | **Verified** (Verified: first git commit (2026-12-18T15:31:15Z) is strictly before earliest kickoff (2026-12-19T12:30:00Z).) |
 | **`batch_20261226`** | `data/live/forward_predictions/batch_20261226.csv` | `10` | `10` | `2026-12-24T16:01:17Z` | `2026-12-26T12:30:00Z` | **Verified** (Verified: first git commit (2026-12-24T16:01:17Z) is strictly before earliest kickoff (2026-12-26T12:30:00Z).) |
 | **`batch_20261229`** | `data/live/forward_predictions/batch_20261229.csv` | `10` | `10` | `2026-12-29T16:53:57Z` | `2026-12-29T19:30:00Z` | **Verified** (Verified: first git commit (2026-12-29T16:53:57Z) is strictly before earliest kickoff (2026-12-29T19:30:00Z).) |
+| **`batch_20270101`** | `data/live/forward_predictions/batch_20270101.csv` | `10` | `0` | `2026-12-31T21:13:11Z` | `2027-01-01T20:00:00Z` | **Verified** (Verified: first git commit (2026-12-31T21:13:11Z) is strictly before earliest kickoff (2027-01-01T20:00:00Z).) |
 
 ---
 
@@ -87,6 +88,9 @@
 | Benchmark: Bet365 Implied (Captured Pre-Match Odds) | `10` | **`0.1430`** | `0.8532` | `0.4922` | `70.00%` (`7/10`) | `[39.68%, 89.22%]` |
 | Baseline: Always Home (`[1, 0, 0]`) | `10` | **`0.7263`** | `4.1467` | `1.7466` | `10.00%` (`1/10`) | `[1.79%, 40.42%]` |
 | Baseline: Expanding Class Frequency (`Date < D`) | `10` | **`0.2749`** | `1.2282` | `0.7624` | `10.00%` (`1/10`) | `[1.79%, 40.42%]` |
+
+### Batch `batch_20270101` (`0 / 10` Fixtures Played; Committed `2026-12-31T21:13:11Z` < Kickoff `2027-01-01T20:00:00Z`)
+*No fixtures in this verified batch have been played yet.*
 
 ---
 
