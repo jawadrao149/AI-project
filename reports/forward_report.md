@@ -2,8 +2,8 @@
 
 ## Scope, Small-Sample Warning & Verification Summary
 - **Exploratory Status (`configs/live/forward_protocol.yaml`):** This forward test evaluates the frozen Phase 7 pipeline on live `2026/27` fixtures predicted and committed prior to kickoff. It is strictly **exploratory** and outside the pre-registered final test (`2018/19`–`2025/26`).
-- **Plain Statement on Sample Size:** Only **`30` played match(es)** across **`4` verified pre-kickoff batch(es)** have been scored so far (out of `170` total played `2026/27` matches currently in `data/live/results_2026_27.parquet`). This sample is very small; single-match outcomes carry large sampling variance and no confirmatory claim is made.
-- **Paired Bootstrap 95% Interval (`Headline minus Bet365` RPS, $N = 30 \ge 30$):** `-0.00611 (95% CI [-0.02520, +0.01137], n=30)`.
+- **Plain Statement on Sample Size:** Only **`40` played match(es)** across **`4` verified pre-kickoff batch(es)** have been scored so far (out of `180` total played `2026/27` matches currently in `data/live/results_2026_27.parquet`). This sample is very small; single-match outcomes carry large sampling variance and no confirmatory claim is made.
+- **Paired Bootstrap 95% Interval (`Headline minus Bet365` RPS, $N = 40 \ge 30$):** `+0.00573 (95% CI [-0.01197, +0.02242], n=40)`.
 
 ---
 
@@ -14,23 +14,23 @@
 | **`batch_20261212`** | `data/live/forward_predictions/batch_20261212.csv` | `10` | `10` | `2026-12-12T14:51:05Z` | `2026-12-12T15:00:00Z` | **Verified** (Verified: first git commit (2026-12-12T14:51:05Z) is strictly before earliest kickoff (2026-12-12T15:00:00Z).) |
 | **`batch_20261219`** | `data/live/forward_predictions/batch_20261219.csv` | `10` | `10` | `2026-12-18T15:31:15Z` | `2026-12-19T12:30:00Z` | **Verified** (Verified: first git commit (2026-12-18T15:31:15Z) is strictly before earliest kickoff (2026-12-19T12:30:00Z).) |
 | **`batch_20261226`** | `data/live/forward_predictions/batch_20261226.csv` | `10` | `10` | `2026-12-24T16:01:17Z` | `2026-12-26T12:30:00Z` | **Verified** (Verified: first git commit (2026-12-24T16:01:17Z) is strictly before earliest kickoff (2026-12-26T12:30:00Z).) |
-| **`batch_20261229`** | `data/live/forward_predictions/batch_20261229.csv` | `10` | `0` | `2026-12-29T16:53:57Z` | `2026-12-29T19:30:00Z` | **Verified** (Verified: first git commit (2026-12-29T16:53:57Z) is strictly before earliest kickoff (2026-12-29T19:30:00Z).) |
+| **`batch_20261229`** | `data/live/forward_predictions/batch_20261229.csv` | `10` | `10` | `2026-12-29T16:53:57Z` | `2026-12-29T19:30:00Z` | **Verified** (Verified: first git commit (2026-12-29T16:53:57Z) is strictly before earliest kickoff (2026-12-29T19:30:00Z).) |
 
 ---
 
-## 2. Cumulative Performance Across Verified Batches ($N = 30$ Scored Matches)
+## 2. Cumulative Performance Across Verified Batches ($N = 40$ Scored Matches)
 
 | Method | Scored Matches ($N$) | RPS (Primary) | Log Loss | Brier Score | Accuracy ($k/N$) | Accuracy 95% Wilson CI |
 |---|---|---|---|---|---|---|
-| Headline Ensemble (`simple_average`, Uncalibrated) | `30` | **`0.1881`** | `0.9601` | `0.5738` | `56.67%` (`17/30`) | `[39.20%, 72.62%]` |
-| Base Learner 1: Dixon-Coles (`exp_h1`) | `30` | **`0.1879`** | `0.9540` | `0.5721` | `53.33%` (`16/30`) | `[36.14%, 69.77%]` |
-| Base Learner 2: Elo + Ordered Logit (`none`) | `30` | **`0.1883`** | `0.9606` | `0.5775` | `53.33%` (`16/30`) | `[36.14%, 69.77%]` |
-| Base Learner 3: Logistic Regression (`full_uniform`) | `30` | **`0.1934`** | `0.9723` | `0.5849` | `53.33%` (`16/30`) | `[36.14%, 69.77%]` |
-| Base Learner 4: Random Forest (`full_uniform`) | `30` | **`0.1907`** | `0.9687` | `0.5789` | `53.33%` (`16/30`) | `[36.14%, 69.77%]` |
-| Base Learner 5: LightGBM (`full_uniform`) | `30` | **`0.1908`** | `0.9725` | `0.5783` | `56.67%` (`17/30`) | `[39.20%, 72.62%]` |
-| Benchmark: Bet365 Implied (Captured Pre-Match Odds) | `30` | **`0.1942`** | `0.9780` | `0.5879` | `56.67%` (`17/30`) | `[39.20%, 72.62%]` |
-| Baseline: Always Home (`[1, 0, 0]`) | `30` | **`0.4192`** | `2.6184` | `1.0999` | `43.33%` (`13/30`) | `[27.38%, 60.80%]` |
-| Baseline: Expanding Class Frequency (`Date < D`) | `30` | **`0.2281`** | `1.0773` | `0.6520` | `43.33%` (`13/30`) | `[27.38%, 60.80%]` |
+| Headline Ensemble (`simple_average`, Uncalibrated) | `40` | **`0.1871`** | `0.9635` | `0.5753` | `55.00%` (`22/40`) | `[39.83%, 69.29%]` |
+| Base Learner 1: Dixon-Coles (`exp_h1`) | `40` | **`0.1883`** | `0.9638` | `0.5777` | `52.50%` (`21/40`) | `[37.50%, 67.06%]` |
+| Base Learner 2: Elo + Ordered Logit (`none`) | `40` | **`0.1923`** | `0.9779` | `0.5892` | `52.50%` (`21/40`) | `[37.50%, 67.06%]` |
+| Base Learner 3: Logistic Regression (`full_uniform`) | `40` | **`0.1854`** | `0.9572` | `0.5724` | `55.00%` (`22/40`) | `[39.83%, 69.29%]` |
+| Base Learner 4: Random Forest (`full_uniform`) | `40` | **`0.1880`** | `0.9656` | `0.5758` | `55.00%` (`22/40`) | `[39.83%, 69.29%]` |
+| Base Learner 5: LightGBM (`full_uniform`) | `40` | **`0.1916`** | `0.9793` | `0.5831` | `55.00%` (`22/40`) | `[39.83%, 69.29%]` |
+| Benchmark: Bet365 Implied (Captured Pre-Match Odds) | `40` | **`0.1814`** | `0.9468` | `0.5640` | `60.00%` (`24/40`) | `[44.60%, 73.65%]` |
+| Baseline: Always Home (`[1, 0, 0]`) | `40` | **`0.4960`** | `3.0004` | `1.2616` | `35.00%` (`14/40`) | `[22.13%, 50.49%]` |
+| Baseline: Expanding Class Frequency (`Date < D`) | `40` | **`0.2398`** | `1.1150` | `0.6796` | `35.00%` (`14/40`) | `[22.13%, 50.49%]` |
 
 ---
 
@@ -75,8 +75,18 @@
 | Baseline: Always Home (`[1, 0, 0]`) | `10` | **`0.5323`** | `3.2297` | `1.3586` | `30.00%` (`3/10`) | `[10.78%, 60.32%]` |
 | Baseline: Expanding Class Frequency (`Date < D`) | `10` | **`0.2427`** | `1.1411` | `0.6981` | `30.00%` (`3/10`) | `[10.78%, 60.32%]` |
 
-### Batch `batch_20261229` (`0 / 10` Fixtures Played; Committed `2026-12-29T16:53:57Z` < Kickoff `2026-12-29T19:30:00Z`)
-*No fixtures in this verified batch have been played yet.*
+### Batch `batch_20261229` (`10 / 10` Fixtures Played; Committed `2026-12-29T16:53:57Z` < Kickoff `2026-12-29T19:30:00Z`)
+| Method | Scored Matches ($N$) | RPS (Primary) | Log Loss | Brier Score | Accuracy ($k/N$) | Accuracy 95% Wilson CI |
+|---|---|---|---|---|---|---|
+| Headline Ensemble (`simple_average`, Uncalibrated) | `10` | **`0.1843`** | `0.9738` | `0.5800` | `50.00%` (`5/10`) | `[23.66%, 76.34%]` |
+| Base Learner 1: Dixon-Coles (`exp_h1`) | `10` | **`0.1892`** | `0.9930` | `0.5945` | `50.00%` (`5/10`) | `[23.66%, 76.34%]` |
+| Base Learner 2: Elo + Ordered Logit (`none`) | `10` | **`0.2044`** | `1.0297` | `0.6241` | `50.00%` (`5/10`) | `[23.66%, 76.34%]` |
+| Base Learner 3: Logistic Regression (`full_uniform`) | `10` | **`0.1616`** | `0.9116` | `0.5348` | `60.00%` (`6/10`) | `[31.27%, 83.18%]` |
+| Base Learner 4: Random Forest (`full_uniform`) | `10` | **`0.1800`** | `0.9560` | `0.5667` | `60.00%` (`6/10`) | `[31.27%, 83.18%]` |
+| Base Learner 5: LightGBM (`full_uniform`) | `10` | **`0.1940`** | `0.9998` | `0.5973` | `50.00%` (`5/10`) | `[23.66%, 76.34%]` |
+| Benchmark: Bet365 Implied (Captured Pre-Match Odds) | `10` | **`0.1430`** | `0.8532` | `0.4922` | `70.00%` (`7/10`) | `[39.68%, 89.22%]` |
+| Baseline: Always Home (`[1, 0, 0]`) | `10` | **`0.7263`** | `4.1467` | `1.7466` | `10.00%` (`1/10`) | `[1.79%, 40.42%]` |
+| Baseline: Expanding Class Frequency (`Date < D`) | `10` | **`0.2749`** | `1.2282` | `0.7624` | `10.00%` (`1/10`) | `[1.79%, 40.42%]` |
 
 ---
 
